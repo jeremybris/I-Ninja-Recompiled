@@ -1,0 +1,71 @@
+# I-Ninja - XBE Recomp
+
+An unofficial native PC port of the original Xbox version of I-Ninja, with extended graphics options and other enhancements.
+
+This port was created using the [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp) tool.
+
+> [!NOTE]
+> This project does not include any game assets. You must provide the files from your own legally acquired copy of the game to install or build.
+
+## Installation
+
+- Download `I-Ninja Installer.exe` from the [releases](../../releases) and put it in an empty folder.
+- Run it and give it your own disc image (`.iso`) of I-Ninja (USA) for the original Xbox. The image is not moved or changed.
+- Start the game with `ININJA.exe` beside the installer. The first start compiles the game code for your PC, this only happens once.
+
+Afterwards the folder holds `ININJA.exe`, `Save Data` with your saved games, and `game` with everything else. Running the installer again in the same folder updates the port and keeps saves and settings.
+
+## Features
+
+The options are in the game's own Options screen, in the Recomp group below Reset Options, and in an overlay opened with F1 or Back + Start.
+
+### Display
+- **Resolution** - the desktop's, or smaller.
+- **Aspect Ratio** - 4:3, 16:10, 16:9, 21:9 and 32:9, with a wider view instead of a stretched one. From about 2:1 the dimming behind menus stops short of the left and right edges.
+- **Frame Rate** - 30 and 60, and above 60 up to the display's refresh rate by drawing interpolated frames between the game's 60 Hz steps.
+- **HDR** - HDR10 output on displays with HDR turned on in Windows.
+
+### Graphics
+- **Anti-Aliasing** - supersampling, 2x and 4x.
+- **Anisotropic Filter** - up to 16x.
+
+### Controller
+Supports Xbox, PlayStation and Switch controllers, with hot plugging and rumble.
+- **Invert Camera X / Y**
+
+### General
+- **Skip Intro Videos**
+- **Show Frame Rate**
+
+### Miscellaneous
+- **Boot Splash** - Place a `splash.png` (or `.bmp`) beside the exe to display a splash screen at launch.
+
+## System Requirements
+
+### Minimum
+- **OS**
+  - Windows 10 64-bit
+- **GPU** with support for Direct3D 12, Direct3D 11 or Vulkan 1.3
+
+## Building
+
+### 1. Clone the Repository
+Clone this repository using [Git](https://git-scm.com/).
+
+### 2. Add the Required Game Files
+Place your extracted game data files in the `assets` folder. `default.xbe` must be there, with the game's folders beside it.
+
+### 3. Install Dependencies
+Install Visual Studio 2022 with **Desktop development with C++**, **C++ Clang tools for Windows** and **C++ CMake tools for Windows** (`build.bat` offers to add the last two).
+
+### 4. Build the Project
+Run `build.bat`. The first build recompiles the game and takes a while. The exe is written to `out\build\release`.
+
+### 5. Build the Installer
+Run `tools\installer\make_installer.cmd`. It writes `dist\I-Ninja Installer.exe`.
+
+## Credits
+
+- [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp), the recompiler and runtime this is built on.
+- [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) for the overridable function layout and instruction hooks.
+- [Zydis](https://github.com/zyantific/zydis) for decoding x86 instructions, [toml++](https://github.com/marzer/tomlplusplus) for the configs, [Dear ImGui](https://github.com/ocornut/imgui) for the settings overlay and [SDL](https://github.com/libsdl-org/SDL) for the window, input and controllers.

@@ -1,0 +1,27 @@
+I-Ninja (original Xbox, USA) - PC port
+
+This is a static recompilation of the game's code to run on Windows. It contains none of the game: the game's
+code and data come from your own disc image, which the installer put in game\assets.
+
+The folder
+  ININJA.exe      starts the game
+  Save Data\      your saved games (the console's hard drive)
+  game\           the port: its program, the disc image in assets, settings.toml, logs
+
+First start
+  The first start prepares the game code from your disc image. A window shows the progress; it takes a few
+  minutes and happens once (and again after an update of the port).
+
+Controls
+  An Xbox-style controller works as on the console. On the keyboard: WASD or the arrows move, IJKL turn the
+  camera, Enter is Start, Backspace is Back, Space is A, Left Shift B, Left Ctrl X, E is Y, Q and R the triggers.
+
+Options added by the port
+  In the game's Options screen (title screen or pause menu), move down past Reset Options to the Recomp group:
+  Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, HDR, Resolution, Aspect Ratio, Frame Rate,
+  Anti-Aliasing, Anisotropic Filter. Left and right change a row; the list scrolls.
+  The same options are in an overlay: F1 on the keyboard, or Back + Start on the controller.
+
+Moving or removing
+  The whole folder can be moved as it is. To remove the game, delete the folder; nothing is written elsewhere.
+  Running the installer again in the same folder updates the port and keeps saves and settings.

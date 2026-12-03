@@ -1,0 +1,214 @@
+// The Recomp options both menus show: the port's flags, the resolution and the frame rate.
+#include <windows.h>
+
+#include <cstdio>
+#include <vector>
+
+#include "app/app.h"
+
+#include "../game/port.h"
+
+bool g_skip_intro_videos = true;
+bool g_invert_camera_x = false;
+bool g_invert_camera_y = false;
+bool g_show_fps = false;
+uint32_t g_frame_rate = 60;
+uint32_t g_aspect_ratio = 0;
+
+namespace recomp_opt {
+namespace {
+
+struct Toggle {
+    const char* label;
+    const char* help;
+    bool* flag;
+};
+const Toggle kToggles[] = {
+    {"Invert Camera X", "Reverses left and right on the right stick.", &g_invert_camera_x},
+    {"Invert Camera Y", "Reverses up and down on the right stick.", &g_invert_camera_y},
+    {"Skip Intro Videos", "Skips the logo movies when the game starts.", &g_skip_intro_videos},
+    {"Show Frame Rate", "Shows the frame rate in the top left corner.", &g_show_fps},
+    {"HDR", "HDR output with brighter highlights. Needs HDR switched on in Windows and the Direct3D 12 renderer.", &app::Get().hdr},
+};
+constexpr int kToggleCount = int(sizeof(kToggles) / sizeof(kToggles[0]));
+constexpr int kResolution = kToggleCount, kAspect = kToggleCount + 1, kFrameRate = kToggleCount + 2;
+constexpr int kAntiAlias = kToggleCount + 3, kAniso = kToggleCount + 4;
+
+// supersampling: the game is drawn with that many times the pixels (render_percent each way) and scaled down
+struct Level {
+    const char* name;
+    uint32_t value;
+};
+const Level kAntiAliasLevels[] = {{"Off", 100}, {"2x", 141}, {"4x", 200}};
+const Level kAnisoLevels[] = {{"Off", 0}, {"2x", 2}, {"4x", 4}, {"8x", 8}, {"16x", 16}};
+
+// the level whose value is nearest the setting's
+template <size_t N>
+int LevelOf(const Level (&levels)[N], uint32_t value) {
+    int at = 0;
+    for (int i = 0; i < int(N); i++)
+        if (value >= (levels[i].value + (i ? levels[i - 1].value : levels[i].value) + 1) / 2) at = i;
+    return at;
+}
+template <size_t N>
+uint32_t StepLevel(const Level (&levels)[N], uint32_t value, int dir) {
+    int n = int(N), at = LevelOf(levels, value);
+    at = dir < 0 ? (at > 0 ? at - 1 : 0) : dir > 0 ? (at < n - 1 ? at + 1 : n - 1) : (at + 1) % n;
+    return levels[at].value;
+}
+
+struct Shape {
+    const char* name;
+    float aspect;
+};
+const Shape kShapes[] = {{"Auto", 0}, {"4:3", 4.0f / 3.0f}, {"16:10", 1.6f}, {"16:9", 16.0f / 9.0f}, {"21:9", 21.5f / 9.0f},
+                         {"32:9", 32.0f / 9.0f}};
+constexpr uint32_t kShapeCount = sizeof(kShapes) / sizeof(kShapes[0]);
+
+// the refresh rate of the game window's monitor, read again each second; 0 when unreadable
+uint32_t RefreshRate() {
+    static uint32_t rate = 0;
+    static ULONGLONG next = 0;
+    if (ULONGLONG now = GetTickCount64(); now >= next) {
+        next = now + 1000;
+        MONITORINFOEXW mi{};
+        mi.cbSize = sizeof(mi);
+        DEVMODEW mode{};
+        mode.dmSize = sizeof(mode);
+        HMONITOR mon = MonitorFromWindow(static_cast<HWND>(app::Window()), MONITOR_DEFAULTTOPRIMARY);
+        rate = GetMonitorInfoW(mon, &mi) && EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &mode) &&
+                       mode.dmDisplayFrequency > 1
+                   ? mode.dmDisplayFrequency
+                   : 0;
+    }
+    return rate;
+}
+
+// the most frames a second the display takes: with vsync each one waits for a refresh
+uint32_t MostFrames() {
+    uint32_t refresh = RefreshRate();
+    return app::Get().vsync && refresh ? refresh : 1000;
+}
+
+// 30 and 60 always, the higher ones as far as the display goes, and its own refresh rate
+std::vector<uint32_t> FrameRates() {
+    std::vector<uint32_t> out{30, 60};
+    uint32_t most = MostFrames(), refresh = RefreshRate();
+    for (uint32_t r : {75u, 90u, 120u, 144u, 165u, 240u}) {
+        if (refresh > 60 && refresh < r && refresh > out.back()) out.push_back(refresh);
+        if (r <= most) out.push_back(r);
+    }
+    if (refresh > 240) out.push_back(refresh);
+    return out;
+}
+
+// the desktop's own size first (0 x 0 in the settings), then smaller ones of the same shape
+std::vector<app::Mode> Resolutions() {
+    app::Mode desk = app::Desktop();
+    std::vector<app::Mode> out{{0, 0}};
+    for (uint32_t h : {480u, 600u, 720u, 900u, 1080u, 1200u, 1440u, 1600u, 2160u}) {
+        if (h >= desk.height) break;
+        uint32_t w = uint32_t(uint64_t(h) * desk.width / desk.height + 1) & ~1u;
+        out.push_back({w, h});
+    }
+    return out;
+}
+
+template <typename T, typename Same>
+void Step(const std::vector<T>& list, int dir, T& value, Same same) {
+    int n = int(list.size()), at = 0;
+    for (int i = 0; i < n; i++)
+        if (same(list[i])) at = i;
+    if (dir < 0) at = at > 0 ? at - 1 : 0;
+    else if (dir > 0) at = at < n - 1 ? at + 1 : n - 1;
+    else at = (at + 1) % n;  // the A button goes round
+    value = list[at];
+}
+
+}  // namespace
+
+int Count() { return kToggleCount + 5; }
+
+const char* Label(int i) {
+    if (i < kToggleCount) return kToggles[i].label;
+    if (i == kAntiAlias) return "Anti-Aliasing";
+    if (i == kAniso) return "Anisotropic Filter";
+    return i == kResolution ? "Resolution" : i == kAspect ? "Aspect Ratio" : "Frame Rate";
+}
+
+const char* Help(int i) {
+    if (i < kToggleCount) return kToggles[i].help;
+    if (i == kResolution) return "The size the game is drawn at.";
+    if (i == kAntiAlias) return "Smooths edges by drawing the game with 2 or 4 times the pixels and scaling it down.";
+    if (i == kAniso) return "Keeps textures sharp on surfaces seen at an angle. Off leaves the game's own filtering.";
+    if (i == kAspect) return "The shape of the picture. Auto fills the display; a wider shape shows more to the sides.";
+    return "Frames per second. Above 60, in-between frames are drawn from the game's 60 steps a second.";
+}
+
+bool IsToggle(int i) { return i < kToggleCount; }
+bool On(int i) { return *kToggles[i].flag; }
+
+const char* Value(int i) {
+    static char text[2][32];
+    if (i == kResolution) {
+        app::Mode out = app::Output();
+        std::snprintf(text[0], sizeof text[0], "%u x %u", out.width, out.height);
+        return text[0];
+    }
+    if (i == kAntiAlias) return kAntiAliasLevels[LevelOf(kAntiAliasLevels, app::Get().render_percent)].name;
+    if (i == kAniso) return kAnisoLevels[LevelOf(kAnisoLevels, app::Get().aniso)].name;
+    if (i == kAspect) return kShapes[g_aspect_ratio < kShapeCount ? g_aspect_ratio : 0].name;
+    std::snprintf(text[1], sizeof text[1], "%u", FrameRate());
+    return text[1];
+}
+
+uint32_t FrameRate() {
+    uint32_t most = MostFrames();
+    uint32_t rate = g_frame_rate < 20 ? 60 : g_frame_rate;
+    return rate > most ? most : rate;
+}
+
+void Apply() {
+    // Auto is the shape of what the game is shown on, no narrower than 4:3
+    float aspect = kShapes[g_aspect_ratio < kShapeCount ? g_aspect_ratio : 0].aspect;
+    if (aspect <= 0) {
+        app::Mode out = app::Output();
+        aspect = out.height ? float(out.width) / out.height : 16.0f / 9.0f;
+        if (aspect < 4.0f / 3.0f) aspect = 4.0f / 3.0f;
+    }
+    app::Get().aspect = aspect;
+    uint32_t rate = FrameRate();
+    app::Get().fps_cap = rate > 60 ? 60 : rate;  // above 60 the game loop's hook paces the in-between frames
+}
+
+void Change(int i, int dir) {
+    if (i < kToggleCount) {
+        bool& flag = *kToggles[i].flag;
+        flag = dir < 0 ? true : dir > 0 ? false : !flag;  // On is the left column, as in the game
+    } else if (i == kResolution) {
+        app::Settings& s = app::Get();
+        app::Mode mode{s.width, s.height};
+        Step(Resolutions(), dir, mode, [&](const app::Mode& m) { return m.width == s.width && m.height == s.height; });
+        s.width = mode.width;
+        s.height = mode.height;
+        app::ApplyDisplay();
+        Apply();
+    } else if (i == kAntiAlias) {
+        app::Get().render_percent = StepLevel(kAntiAliasLevels, app::Get().render_percent, dir);
+    } else if (i == kAniso) {
+        app::Get().aniso = StepLevel(kAnisoLevels, app::Get().aniso, dir);
+    } else if (i == kAspect) {
+        int n = int(kShapeCount), at = int(g_aspect_ratio < kShapeCount ? g_aspect_ratio : 0);
+        at = dir < 0 ? (at > 0 ? at - 1 : 0) : dir > 0 ? (at < n - 1 ? at + 1 : n - 1) : (at + 1) % n;
+        g_aspect_ratio = uint32_t(at);
+        Apply();
+    } else {
+        uint32_t rate = FrameRate();
+        Step(FrameRates(), dir, rate, [&](uint32_t r) { return r == rate; });
+        g_frame_rate = rate;
+        Apply();
+    }
+    app::Save();
+}
+
+}  // namespace recomp_opt
