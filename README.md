@@ -49,6 +49,8 @@ Supports Xbox, PlayStation and Switch controllers, with hot plugging and rumble.
 
 ## Building
 
+Everything needed to change the port or its installer is in this repository; [docs/EDITING.md](docs/EDITING.md) says where things are and how the hooks work.
+
 ### 1. Clone the Repository
 Clone this repository using [Git](https://git-scm.com/).
 
