@@ -1,4 +1,4 @@
-// The game in assets: its files, or a disc image (.iso) with this executable's xbe on it. The xbe must be the one
+// The game in assets, or the copy --game names: its files, or a disc image (.iso) with this executable's xbe on it. The xbe must be the one
 // this executable was recompiled from; another release's would run its own data under this code.
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -70,11 +70,29 @@ std::string Sha1(const std::vector<uint8_t>& data) {
     return hex;
 }
 
+// what is wrong with the player's copy: a message box, or for --prepare a line a launcher reads
+void Refuse(const wchar_t* text) {
+    if (!PrepareOnly()) {
+        MessageBoxW(nullptr, text, kGame.short_title, MB_ICONERROR);
+        return;
+    }
+    LOGE("Game: %ls", text);
+    PrepareLine("wrong-input game " + Utf8(text));
+}
+
 bool FindGame(GameFiles& game) {
     fs::path assets = FindAssets();
     std::vector<fs::path> isos;
     std::error_code ec;
-    if (!assets.empty())
+    // --game <path>: the disc image, or the folder with the game's files, in place of the assets folder
+    fs::path given = Argument(L"game");
+    if (!given.empty() && fs::is_directory(given, ec)) {
+        assets = given;
+    } else if (!given.empty()) {
+        assets = given.parent_path();
+        if (fs::is_regular_file(given, ec)) isos.push_back(given);
+    }
+    if (!assets.empty() && isos.empty() && (given.empty() || fs::is_directory(given, ec)))
         for (auto& e : fs::directory_iterator(assets, ec)) {
             std::wstring ext = e.path().extension().wstring();
             std::transform(ext.begin(), ext.end(), ext.begin(), [](wchar_t c) { return wchar_t(std::towlower(c)); });
@@ -120,7 +138,12 @@ bool FindGame(GameFiles& game) {
     }
 
     if (other_name.empty()) {
-        MessageBoxW(nullptr, kGame.missing, kGame.short_title, MB_ICONERROR);
+        Refuse(given.empty() ? kGame.missing : L"That is not this game: no default.xbe was found in it. Choose your "
+                                               L"disc image (.iso) of the game, or the folder with its files.");
+        return false;
+    }
+    if (PrepareOnly()) {
+        Refuse(L"That is a different release of the game than this port was made from.");
         return false;
     }
     std::wstring text = other_name.filename().wstring() +

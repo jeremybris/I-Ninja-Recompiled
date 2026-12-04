@@ -1,4 +1,4 @@
-// the settings file beside the exe
+// the settings file beside the exe, or in the data folder a launcher gave
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -37,7 +37,7 @@ Renderer ParseRenderer(const toml::table& t, Renderer fallback) {
     return fallback;
 }
 
-std::filesystem::path File() { return ExeDir() / kGame.settings; }
+std::filesystem::path File() { return DataDir() / kGame.settings; }
 
 }  // namespace
 

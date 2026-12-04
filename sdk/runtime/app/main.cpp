@@ -9,6 +9,7 @@
 
 #include <fstream>
 #include <dbghelp.h>
+#include <shellapi.h>
 #include <timeapi.h>
 
 #include <algorithm>
@@ -51,7 +52,7 @@ LONG WINAPI WriteCrashDump(EXCEPTION_POINTERS* e) {
         }
         kernel::LogGuestStack(*t->ctx, 256);
     }
-    auto dir = ExeDir() / "CrashDumps";
+    auto dir = DataDir() / "CrashDumps";
     CreateDirectoryW(dir.c_str(), nullptr);
     SYSTEMTIME t;
     GetLocalTime(&t);
@@ -181,6 +182,59 @@ std::filesystem::path ExeDir() {
     return std::filesystem::path(p).parent_path();
 }
 
+bool DataDirGiven() { return _wgetenv(L"RECOMPLAUNCHER_DATA") && *_wgetenv(L"RECOMPLAUNCHER_DATA"); }
+
+std::filesystem::path DataDir() {
+    static const std::filesystem::path dir = [] {
+        if (!DataDirGiven()) return ExeDir();
+        std::filesystem::path given = _wgetenv(L"RECOMPLAUNCHER_DATA");
+        std::error_code ec;
+        std::filesystem::create_directories(given, ec);
+        return given;
+    }();
+    return dir;
+}
+
+std::wstring Argument(const wchar_t* name) {
+    int argc = 0;
+    wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    std::wstring flag = std::wstring(L"--") + name, value;
+    for (int i = 1; argv && i < argc; i++) {
+        std::wstring a = argv[i];
+        if (a == flag && i + 1 < argc) value = argv[i + 1];
+        else if (a.rfind(flag + L"=", 0) == 0) value = a.substr(flag.size() + 1);
+    }
+    LocalFree(argv);
+    return value;
+}
+
+bool PrepareOnly() {
+    static const bool prepare = [] {
+        int argc = 0;
+        wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+        bool found = false;
+        for (int i = 1; argv && i < argc; i++) found |= !lstrcmpW(argv[i], L"--prepare");
+        LocalFree(argv);
+        return found;
+    }();
+    return prepare;
+}
+
+std::string Utf8(const std::wstring& text) {
+    int length = WideCharToMultiByte(CP_UTF8, 0, text.data(), int(text.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(size_t(length), 0);
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), int(text.size()), out.data(), length, nullptr, nullptr);
+    return out;
+}
+
+void PrepareLine(const std::string& line) {
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (!out || out == INVALID_HANDLE_VALUE) return;
+    std::string text = line + "\n";
+    DWORD put = 0;
+    WriteFile(out, text.data(), DWORD(text.size()), &put, nullptr);
+}
+
 int Instance() {
     static const int n = [] {
         const wchar_t* p = std::wcsstr(GetCommandLineW(), L"--instance");
@@ -263,7 +317,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     bool relaunched = std::wcsstr(GetCommandLineW(), L"--relaunched") != nullptr;
     std::string log = app::kGame.log;
     if (app::Instance() > 1) log += "-" + std::to_string(app::Instance());
-    logx::Init((app::ExeDir() / "logs").string(), log, relaunched);
+    logx::Init((app::DataDir() / "logs").string(), log, relaunched);
     app::Load();
     if (app::kGame.init) app::kGame.init();
     if (relaunched && !logx::kVerbose) LOGR("Relaunched: %s", IMAGE_XBE);
@@ -272,6 +326,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     app::GameFiles game;
     if (!app::FindGame(game)) return 1;
     if (!app::PrepareGameCode(game)) return 1;
+    if (app::PrepareOnly()) return 0;
 
     bool splash = app::OpenSplash(), handover = app::StartHandover();
 
@@ -306,9 +361,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     std::wstring hdd = app::Instance() > 1 ? L"hdd" + std::to_wstring(app::Instance()) : L"hdd";
     if (app::Instance())
         SetWindowTextW(app::g_hwnd, (std::wstring(app::kGame.title) + L" [" + std::to_wstring(app::Instance()) + L"]").c_str());
-    // hdd_path.txt beside the exe names another folder for the console's hard drive (the saves), relative to the exe
+    // in a launcher's data folder when one is given; else hdd_path.txt beside the exe names another folder for the console's hard drive (the saves), relative to the exe
     std::filesystem::path hdd_dir = app::ExeDir() / hdd;
-    if (std::ifstream named(app::ExeDir() / "hdd_path.txt"); named && !app::Instance()) {
+    if (app::DataDirGiven()) {
+        hdd_dir = app::DataDir() / hdd;
+    } else if (std::ifstream named(app::ExeDir() / "hdd_path.txt"); named && !app::Instance()) {
         std::string line;
         std::getline(named, line);
         while (!line.empty() && (line.back() == char(13) || line.back() == ' ')) line.pop_back();

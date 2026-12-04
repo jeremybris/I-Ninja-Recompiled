@@ -59,6 +59,16 @@ bool Widescreen();
 float Aspect();  // width / height the frame is shown at
 
 std::filesystem::path ExeDir();
+// where the game writes: saves, settings, logs, crash dumps, textures. The folder the RECOMPLAUNCHER_DATA
+// environment variable names (a launcher's one data folder for the game), else beside the exe
+std::filesystem::path DataDir();
+bool DataDirGiven();
+// --name=value or --name value on the command line, empty without
+std::wstring Argument(const wchar_t* name);
+// --prepare: build the game code without a window or a question, print "progress <0..1> <text>" lines, and exit
+bool PrepareOnly();
+void PrepareLine(const std::string& line);  // a line on standard output, UTF-8
+std::string Utf8(const std::wstring& text);
 // the game in assets (game_files.cpp): its folder and this executable's xbe, from the extracted files or a disc
 // image (.iso), which it mounts as D:; false after telling the player what is missing
 struct GameFiles {

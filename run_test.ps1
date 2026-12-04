@@ -1,5 +1,5 @@
 # Runs a build for a while, saves window captures to shots\, closes it and prints the log tail.
-param([string]$Script = "", [string]$Preset = 'debug', [int[]]$At = @(10, 25, 45), [int]$Skip = 61, [int]$First = 70, [string]$Dir = "")
+param([string]$Script = "", [string]$Preset = 'debug', [int[]]$At = @(10, 25, 45), [int]$Skip = 61, [int]$First = 70, [string]$Dir = "", [string]$GameArgs = "")
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices;
@@ -10,7 +10,8 @@ if ($Dir) { $d = $Dir }
 $env:ININJA_SCRIPT = $Script
 Add-Type -AssemblyName System.Windows.Forms
 $scale = (Get-CimInstance Win32_VideoController | Select-Object -First 1).CurrentHorizontalResolution / [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width
-$p = Start-Process -FilePath "$d\ININJA.exe" -WorkingDirectory $d -PassThru
+$start = @{ FilePath = "$d\ININJA.exe"; WorkingDirectory = $d; PassThru = $true }; if ($GameArgs) { $start.ArgumentList = $GameArgs }
+$p = Start-Process @start
 $prev = 0
 foreach ($t in $At) {
     Start-Sleep -Seconds ($t - $prev); $prev = $t; $p.Refresh()

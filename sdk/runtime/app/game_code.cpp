@@ -129,7 +129,7 @@ fs::path CodeDll(const Image& image) { return ExeDir() / (image.exe + L".dll"); 
 // beside the DLL, so deleting the compiler folder keeps it
 fs::path StampFile(const Image& image) { return ExeDir() / (image.exe + L"_built.txt"); }
 std::wstring Quote(const fs::path& path) { return L"\"" + path.wstring() + L"\""; }
-fs::path CompileLog() { return ExeDir() / "logs" / "compile.log"; }
+fs::path CompileLog() { return DataDir() / "logs" / "compile.log"; }
 
 // keeps the failed step for the message the player sees; false, to return
 bool RecordFailure(const std::wstring& what) {
@@ -749,6 +749,41 @@ bool BuildWithWindow(std::vector<Target>& targets) {
     return ok && g_start;
 }
 
+// --prepare: the same build with no window, its progress as lines a launcher reads; never asks anything
+bool BuildWithLines(std::vector<Target>& targets) {
+    if (std::wstring blocker = Blocker(targets); !blocker.empty()) {
+        PrepareLine(Utf8(blocker));
+        return false;
+    }
+    SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+    std::atomic<bool> finished{false};
+    bool ok = false;
+    std::thread worker([&] {
+        ok = Build(targets);
+        finished = true;
+    });
+    std::string last;
+    for (int tick = 0; !finished; tick++) {
+        char number[16];
+        // the compile is nearly all of the work; translating comes before it and linking after
+        float at = g_progress.stage == Stage::Translating ? 0.02f : 0.05f + 0.9f * Fraction();
+        snprintf(number, sizeof number, "%.2f", g_progress.stage == Stage::Linking ? 0.97f : at);
+        std::string line = std::string("progress ") + number + " " + Utf8(StageText());
+        if (line != last || tick % 60 == 59) PrepareLine(last = line);  // and once a minute, so it is seen alive
+        Sleep(500);
+    }
+    worker.join();
+    SetThreadExecutionState(ES_CONTINUOUS);
+    if (ok) {
+        PrepareLine("progress 1 Ready");
+        return true;
+    }
+    std::wstring text = L"Preparing the game failed. " + g_failure;
+    if (std::wstring tail = CompileLogTail(); !tail.empty()) PrepareLine(Utf8(tail));
+    PrepareLine(Utf8(text + L" The full details are in logs\\compile.log."));
+    return false;
+}
+
 }  // namespace
 
 bool PrepareGameCode(const GameFiles& game) {
@@ -759,10 +794,14 @@ bool PrepareGameCode(const GameFiles& game) {
     std::vector<Image> images = Images();
     std::vector<Target> stale = StaleTargets(game, images);
     for (const Target& target : stale) LOGR("Game code: building %ls.dll", target.image->exe.c_str());
-    bool built = stale.empty() || BuildWithWindow(stale);
+    bool built = stale.empty() || (PrepareOnly() ? BuildWithLines(stale) : BuildWithWindow(stale));
     ReleaseMutex(lock);
     CloseHandle(lock);
     if (!built) return false;
+    if (PrepareOnly()) {
+        if (stale.empty()) PrepareLine("progress 1 Already built");
+        return true;
+    }
     for (const Image& image : images)
         if (image.xbe == IMAGE_XBE && dispatch::Load(CodeDll(image))) return true;
     MessageBoxW(nullptr, L"The game's code could not be loaded, see the log in the logs folder.", kGame.title,
