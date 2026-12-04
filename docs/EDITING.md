@@ -74,3 +74,17 @@ Addresses are in `default.xbe` (USA), as loaded.
 - From about 2:1, the sprites that dim the whole screen behind menus stop short of the left and right edges.
 - Interpolated frames are matched by object and draw order; an object that is drawn differently from one step to
   the next is shown without blending.
+
+## RecompLauncher
+
+`recomplauncher.json` tells [RecompLauncher](https://recomplauncher.com) how to set the game up and start it, and
+which settings to show. `make_installer.py` puts it at the top of the release zip. Keep it in step with the code:
+
+- `ININJA.exe --game=<path>` takes the disc image or the game's folder in place of `assets`.
+- `ININJA.exe --prepare --game=<path>` builds the game code with no window, prints `progress <0..1> <text>` lines
+  and exits; `progress 1 Already built` when there is nothing to do.
+- With the `RECOMPLAUNCHER_DATA` environment variable set, saves (`hdd`), `settings.toml`, `logs`, `CrashDumps`
+  and `textures` are kept in that folder instead of beside the exe.
+- A new option in `recomp_options.cpp` wants a row in the file's `settings`, with the key `settings.toml` has for it.
+
+Without those arguments and that variable, the game behaves as before.

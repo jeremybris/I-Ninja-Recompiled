@@ -2,6 +2,8 @@
 
 An unofficial native PC port of the original Xbox version of I-Ninja, with extended graphics options and other enhancements.
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 This port was created using the [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp) tool.
 
 > [!NOTE]
@@ -9,11 +11,13 @@ This port was created using the [Xbox XBE Recomp](https://github.com/TGP482/Xbox
 
 ## Installation
 
-- Download `I-Ninja Installer.exe` from the [releases](../../releases) and put it in an empty folder.
-- Run it and give it your own disc image (`.iso`) of I-Ninja (USA) for the original Xbox. The image is not moved or changed.
-- Start the game with `ININJA.exe` beside the installer. The first start compiles the game code for your PC, this only happens once.
+You need your own disc image (`.iso`) of I-Ninja (USA) for the original Xbox, or its extracted files. Three ways, from the [releases](../../releases):
 
-Afterwards the folder holds `ININJA.exe`, `Save Data` with your saved games, and `game` with everything else. Running the installer again in the same folder updates the port and keeps saves and settings.
+- **RecompLauncher** - install it from [RecompLauncher](https://recomplauncher.com) and pick your disc image when asked. The launcher prepares the game and shows the settings on the game's page.
+- **Installer** - put `I-Ninja Installer.exe` in an empty folder, run it and give it your disc image. Afterwards the folder holds `ININJA.exe`, `Save Data` with your saved games, and `game` with everything else. Running it again in the same folder updates the port and keeps saves and settings.
+- **Zip** - unzip `I-Ninja-Recompiled-v...-Windows-x64.zip` anywhere, put your disc image in its `assets` folder (or start it with `ININJA.exe --game "path to the .iso"`) and run `ININJA.exe`.
+
+The first start compiles the game code for your PC, this only happens once per release. The disc image is not moved or changed.
 
 ## Features
 
@@ -64,7 +68,7 @@ Install Visual Studio 2022 with **Desktop development with C++**, **C++ Clang to
 Run `build.bat`. The first build recompiles the game and takes a while. The exe is written to `out\build\release`.
 
 ### 5. Build the Installer
-Run `tools\installer\make_installer.cmd`. It writes `dist\I-Ninja Installer.exe`.
+Run `tools\installer\make_installer.cmd`. It writes the installer and the zip of a release into `dist`, the zip with `recomplauncher.json` at its top.
 
 ## Credits
 
