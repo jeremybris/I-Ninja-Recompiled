@@ -1,0 +1,180 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "I-Ninja Recompiled",
+  "repo": "jeremybris/I-Ninja-Recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your copy of I-Ninja (USA) for the original Xbox: its disc image (.iso), or its folder with default.xbe.",
+      "help": "A full dump of the disc and a smaller XISO both work. Other regions are a different release, which this port was not made for.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
+      "check": { "file": "default.xbe", "xdvdfs": "default.xbe" },
+      "dumps": [
+        { "name": "USA", "size": 7825162240, "crc32": "6ae7155d" }
+      ]
+    }
+  ],
+  "start": {
+    "program": ["ININJA.exe"],
+    "args": ["--game={input:game}"]
+  },
+  "prepare": {
+    "program": ["ININJA.exe"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Compiling the game's code for your PC",
+    "done": ["{install}/ININJA.dll", "{install}/ININJA_built.txt"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [{ "path": "{data}/settings.toml" }]
+    }
+  ],
+  "saves": ["{data}/hdd/E"],
+  "folders": {
+    "logs": [{ "path": "{data}/logs" }],
+    "textures": [{ "path": "{data}/textures" }]
+  },
+  "actions": [
+    { "id": "logs", "label": "Open Logs Folder", "open": "logs" },
+    { "id": "textures", "label": "Open Textures Folder", "help": "Replacement textures go in its replacement folder.", "open": "textures" }
+  ],
+  "looks": { "graphics_key": "renderer", "in": "main" },
+  "system": {
+    "windows": { "version": "10" }
+  },
+  "settings": [
+    {
+      "id": "window", "label": "Window", "group": "Display",
+      "help": "Borderless fills your screen and lets you switch apps quickly. Fullscreen gives the game the screen to itself.",
+      "choices": [
+        { "label": "Borderless", "set": { "display_mode": "'borderless'" } },
+        { "label": "Fullscreen", "set": { "display_mode": "'fullscreen'" } },
+        { "label": "Windowed", "set": { "display_mode": "'windowed'" } }
+      ],
+      "defaults": { "display_mode": "'borderless'" }
+    },
+    {
+      "id": "resolution", "label": "Resolution", "group": "Display",
+      "help": "What the game draws at. Your screen's own is the sharpest. The game's Options screen offers more sizes.",
+      "choices": [
+        { "label": "Your screen's", "set": { "width": "0", "height": "0" } },
+        { "label": "1280 x 720", "set": { "width": "1280", "height": "720" } },
+        { "label": "1920 x 1080", "set": { "width": "1920", "height": "1080" } },
+        { "label": "2560 x 1440", "set": { "width": "2560", "height": "1440" } },
+        { "label": "3840 x 2160", "set": { "width": "3840", "height": "2160" } }
+      ],
+      "defaults": { "width": "0", "height": "0" }
+    },
+    {
+      "id": "aspect", "label": "Aspect Ratio", "group": "Display",
+      "help": "Automatic follows your screen. Wider shapes show more to the sides instead of stretching the picture.",
+      "choices": [
+        { "label": "Automatic", "set": { "aspect_ratio": "0" } },
+        { "label": "4:3", "set": { "aspect_ratio": "1" } },
+        { "label": "16:10", "set": { "aspect_ratio": "2" } },
+        { "label": "16:9", "set": { "aspect_ratio": "3" } },
+        { "label": "21:9", "set": { "aspect_ratio": "4" } },
+        { "label": "32:9", "set": { "aspect_ratio": "5" } }
+      ],
+      "defaults": { "aspect_ratio": "0" }
+    },
+    {
+      "id": "frame_rate", "label": "Frame Rate", "group": "Display",
+      "help": "The game runs at 60, as on the console. Above 60, in-between frames are drawn for smoother motion; the game's speed stays the same. With V-Sync on, it goes no higher than your screen.",
+      "choices": [
+        { "label": "60", "set": { "frame_rate": "60" } },
+        { "label": "30", "set": { "frame_rate": "30" } },
+        { "label": "90", "set": { "frame_rate": "90" } },
+        { "label": "120", "set": { "frame_rate": "120" } },
+        { "label": "144", "set": { "frame_rate": "144" } }
+      ],
+      "defaults": { "frame_rate": "60" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "help": "Stops the picture tearing by drawing in step with your screen.",
+      "choices": [
+        { "label": "On", "set": { "vsync": "true" } },
+        { "label": "Off", "set": { "vsync": "false" } }
+      ],
+      "defaults": { "vsync": "true" }
+    },
+    {
+      "id": "hdr", "label": "HDR", "group": "Display",
+      "help": "Brighter highlights on an HDR screen. Needs HDR turned on in Windows.",
+      "choices": [
+        { "label": "Off", "set": { "hdr": "false" } },
+        { "label": "On", "set": { "hdr": "true" } }
+      ],
+      "defaults": { "hdr": "false" }
+    },
+    {
+      "id": "antialiasing", "label": "Anti-Aliasing", "group": "Graphics",
+      "help": "Smooths jagged edges by drawing the game with more pixels. 4x needs a fast graphics card.",
+      "choices": [
+        { "label": "Off", "set": { "render_percent": "100" } },
+        { "label": "2x", "set": { "render_percent": "141" } },
+        { "label": "4x", "set": { "render_percent": "200" } }
+      ],
+      "defaults": { "render_percent": "100" }
+    },
+    {
+      "id": "anisotropic", "label": "Anisotropic Filter", "group": "Graphics",
+      "help": "Keeps textures sharp on surfaces seen at an angle. Off leaves the game's own filtering.",
+      "choices": [
+        { "label": "Off", "set": { "anisotropic_filtering": "0" } },
+        { "label": "2x", "set": { "anisotropic_filtering": "2" } },
+        { "label": "4x", "set": { "anisotropic_filtering": "4" } },
+        { "label": "8x", "set": { "anisotropic_filtering": "8" } },
+        { "label": "16x", "set": { "anisotropic_filtering": "16" } }
+      ],
+      "defaults": { "anisotropic_filtering": "0" }
+    },
+    {
+      "id": "invert_x", "label": "Invert Camera X", "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "invert_camera_x": "false" } },
+        { "label": "On", "set": { "invert_camera_x": "true" } }
+      ],
+      "defaults": { "invert_camera_x": "false" }
+    },
+    {
+      "id": "invert_y", "label": "Invert Camera Y", "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "invert_camera_y": "false" } },
+        { "label": "On", "set": { "invert_camera_y": "true" } }
+      ],
+      "defaults": { "invert_camera_y": "false" }
+    },
+    {
+      "id": "skip_intro", "label": "Skip Intro Videos", "group": "General",
+      "help": "Skips the logo videos when the game starts. Story cutscenes still play.",
+      "choices": [
+        { "label": "On", "set": { "skip_intro_videos": "true" } },
+        { "label": "Off", "set": { "skip_intro_videos": "false" } }
+      ],
+      "defaults": { "skip_intro_videos": "true" }
+    },
+    {
+      "id": "show_fps", "label": "Show Frame Rate", "group": "General",
+      "choices": [
+        { "label": "Off", "set": { "show_fps": "false" } },
+        { "label": "On", "set": { "show_fps": "true" } }
+      ],
+      "defaults": { "show_fps": "false" }
+    },
+    {
+      "id": "renderer", "label": "Renderer", "group": "Advanced", "advanced": true,
+      "help": "What the game draws with. Change it only if the picture has problems.",
+      "choices": [
+        { "label": "Direct3D 12", "set": { "renderer": "'d3d12'" } },
+        { "label": "Direct3D 11", "set": { "renderer": "'d3d11'" } },
+        { "label": "Vulkan", "set": { "renderer": "'vulkan'" } }
+      ],
+      "defaults": { "renderer": "'d3d12'" }
+    }
+  ]
+}
