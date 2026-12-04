@@ -3,10 +3,18 @@ I-Ninja (original Xbox, USA) - PC port
 This is a static recompilation of the game's code to run on Windows. It contains none of the game: the game's
 code and data come from your own disc image, which the installer put in game\assets.
 
-The folder
+Installed with I-Ninja Installer.exe, the folder holds
   ININJA.exe      starts the game
   Save Data\      your saved games (the console's hard drive)
   game\           the port: its program, the disc image in assets, settings.toml, logs
+
+Unzipped from the .zip instead
+  Put your disc image (.iso) in the assets folder, or start the game with  ININJA.exe --game "path to the .iso".
+  ININJA.exe starts the game; saved games are in hdd, settings in settings.toml, logs in logs.
+
+Installed by RecompLauncher
+  The launcher asks for your disc image, prepares the game and shows the settings on the game's page.
+  Saved games, settings and logs are in the game's recompdata folder.
 
 First start
   The first start prepares the game code from your disc image. A window shows the progress; it takes a few
