@@ -3,7 +3,7 @@
 #                                                   (what RecompLauncher installs; also for unzip and play)
 #   I-Ninja Installer.exe                           the installer program with that folder appended as a zip
 # Run by make_installer.cmd, which sets up the compiler. Neither holds game code or game files.
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 import glob
 import os
 import shutil

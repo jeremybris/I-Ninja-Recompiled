@@ -15,6 +15,7 @@ the game's files (`assets/`).
 | `src/game/hfr.cpp` | Frame rates above 60: extra draws with objects and camera blended between two game steps. |
 | `src/game/aspect.cpp` | Aspect ratios: projection, HUD, sprite and text width factors. |
 | `src/common/` | Code of the exe: the option list (`recomp_options.cpp`), the F1 overlay (`recomp_menu.cpp`), the game's description (`game_info.cpp`). |
+| `src/common/save_import.cpp` | Converts PlayStation 2 and GameCube saves left in `hdd/Import` into the Xbox save, before the game starts. |
 | `sdk/` | [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp) 0.1.0, the recompiler (`sdk/tools`) and the runtime (`sdk/runtime`), with this port's changes: HDR10 output, any aspect ratio, `hdd_path.txt`. |
 | `tools/installer/` | The installer (`installer.cpp`), the launcher it puts beside itself (`launcher.cpp`) and the script that packs them (`make_installer.py`). |
 | `tools/xiso.py` | Lists and extracts an Xbox disc image, to fill `assets/`. |
@@ -68,6 +69,25 @@ Addresses are in `default.xbe` (USA), as loaded.
 | `0x645C0` | Flushes the renderer's queue. Lists at renderer `+0x77C` and `+0x44734`, matrix pool at `+0xC770`. |
 | `0x62A70` | Draws the queued text. Queue: next pointer `0x144638`, count `0x142630`; fonts listed from `0x14463C`. |
 | `0x134D0`, `0xE2147` | The movie player's open, and `XMVDecoder_GetNextFrame`. |
+
+## Saved games
+
+`hdd/E/UDATA/4e4d000f/80482ECC5634/save.dat` is 0x5C58 bytes, then their HMAC-SHA1 with a key of 16 zero bytes.
+The bytes are three places of 0x1EC8 each: a `u32` that is 1 when the place is used, then the 0x1EC4 bytes the
+game copies to and from the progress at `*0x15C3D0` (load `0x766F0`, save `0x76830`).
+
+The PlayStation 2 file `BASLUS-20705cardx` holds the same bytes. The GameCube file holds them from 0x3044 of its
+data, big-endian. What differs in a place, by offset:
+
+| Offset | What |
+| --- | --- |
+| `0x04` | Options, bytes. Xbox: vibration, a flag, three volumes. PlayStation 2 and GameCube: four flags, then the three volumes. |
+| `0x0C` | `u32` and `float` values. |
+| `0x20` | Three level names of 8 bytes, as `10-00`. |
+| `0x38` | `u32` values to `0x1038`. `0xB8` is the count Load Game shows; `0x100` is the place in the level to start from (the importer writes 0: with the 3 of the saves it was tested with, this version starts the ninja out at sea). |
+| `0x1038` | Bytes: bit arrays. |
+| `0x1438` | 128 records of a level name (8 bytes) and two `u16`. |
+| `0x1A38` | Four `u16`, bytes from `0x1A40`, four `u16` at `0x1EC0`. |
 
 ## Known limits
 

@@ -30,6 +30,15 @@ Options added by the port
   Anti-Aliasing, Anisotropic Filter. Left and right change a row; the list scrolls.
   The same options are in an overlay: F1 on the keyboard, or Back + Start on the controller.
 
+Saves from the PlayStation 2 and GameCube versions
+  Put the save file in the Import folder inside the saved games folder (Save Data\Import when installed,
+  hdd\Import when unzipped; the game makes the folder at its first start) and start the game. Each saved game
+  in the file goes to the first empty one of the game's three places in Load Game, and the file is renamed
+  to end in .imported. Taken: Action Replay Max saves (.max) and the bare BASLUS-20705 file for PlayStation 2;
+  .gcs, .gci and .sav for GameCube. Your progress comes over; you start on the beach of the hub. The sound
+  volumes come over, the other options start at this version's defaults. When all three places are taken,
+  nothing is imported. The saved games as they were before the first import are kept as save.before-import.dat.
+
 Moving or removing
   The whole folder can be moved as it is. To remove the game, delete the folder; nothing is written elsewhere.
   Running the installer again in the same folder updates the port and keeps saves and settings.

@@ -11,6 +11,9 @@ extern uint32_t g_aspect_ratio;   // 0 the display's own shape, then 4:3, 16:10,
 extern uint32_t g_frame_rate;     // frames per second shown; the game itself always runs 60 steps a second
 
 // the Recomp options, as both menus show them: an On/Off flag or one of a list of values
+// saves of the GameCube and PlayStation 2 versions in <hdd>\Import, into free slots of the save (save_import.cpp)
+void ImportSaves(const wchar_t* hdd);
+
 namespace recomp_opt {
 
 int Count();

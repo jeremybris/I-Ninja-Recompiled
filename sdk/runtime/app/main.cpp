@@ -371,6 +371,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
         while (!line.empty() && (line.back() == char(13) || line.back() == ' ')) line.pop_back();
         if (!line.empty()) hdd_dir = (app::ExeDir() / std::filesystem::u8path(line)).lexically_normal();
     }
+    if (app::kGame.storage && !app::Instance()) app::kGame.storage(hdd_dir.c_str());
     if (!kernel::Boot(std::move(game.xbe), IMAGE_XBE, game.dir.string(), hdd_dir.string())) {
         MessageBoxW(app::g_hwnd, L"The game failed to start, see the log in the logs folder.", app::kGame.short_title,
                     MB_ICONERROR);

@@ -129,4 +129,5 @@ const app::GameInfo app::kGame = {
     .ui = [](double fps) { recomp_menu::Draw(fps, g_window && GetForegroundWindow() == g_window); },  // the Recomp menu
     .pad = PadHook,                         // keyboard and scripted test input on port 1
     .rumble = nullptr,                      // changes a rumble before it is set
+    .storage = ImportSaves,                 // the hard drive folder is known, before boot
 };
