@@ -1,0 +1,14 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "I-Ninja",
+  "wikidata": "Q3146451",
+  "system": "Xbox",
+  "type": "recomp",
+  "status": "released",
+  "targets": ["Windows"],
+  "toolchain": "XboxXBE-Recomp",
+  "approach": "Static recompilation of the Xbox executable, with a Direct3D 12 runtime in place of the console.",
+  "original": { "region": "USA" },
+  "launchers": [{ "path": "recomplauncher.json" }],
+  "maintainers": [{ "name": "jeremybris", "link": "https://github.com/jeremybris" }]
+}
