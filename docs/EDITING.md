@@ -12,6 +12,7 @@ the game's files (`assets/`).
 | `src/game/` | Code that runs inside the game: replaced functions and hooks. It is compiled with the recompiled game code into `ININJA.dll`. |
 | `src/game/hooks.cpp` | Replaced functions (disc check, sound stubs, intro video skip). |
 | `src/game/options_rows.cpp` | The Recomp rows in the game's own Options screen. |
+| `src/game/quit.cpp` | Quit Game in the pause menu closes the program instead of going back to the title screen. |
 | `src/game/hfr.cpp` | Frame rates above 60: extra draws with objects and camera blended between two game steps. |
 | `src/game/aspect.cpp` | Aspect ratios: projection, HUD, sprite and text width factors. |
 | `src/common/` | Code of the exe: the option list (`recomp_options.cpp`), the F1 overlay (`recomp_menu.cpp`), the game's description (`game_info.cpp`). |

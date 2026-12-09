@@ -45,6 +45,7 @@ Supports Xbox, PlayStation and Switch controllers, with hot plugging and rumble.
 - Saved games of the PlayStation 2 version (Action Replay Max `.max`, or the bare `BASLUS-20705` file) and of the GameCube version (`.gcs`, `.gci`, `.sav`) are converted at start. Put the file in the `Import` folder inside the saved games folder (`Save Data\Import` when installed, `hdd\Import` when unzipped) and start the game: each saved game goes to the first empty place in Load Game.
 
 ### Miscellaneous
+- Quit Game in the pause menu closes the game, after the game's own Yes/No question.
 - **Boot Splash** - Place a `splash.png` (or `.bmp`) beside the exe to display a splash screen at launch.
 
 ## System Requirements
