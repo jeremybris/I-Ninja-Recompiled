@@ -11,7 +11,8 @@
       "formats": [{ "type": "file", "extensions": ["iso"] }, { "type": "folder" }],
       "check": { "file": "default.xbe", "xdvdfs": "default.xbe" },
       "dumps": [
-        { "name": "USA", "size": 7825162240, "crc32": "6ae7155d" }
+        { "name": "USA", "size": 7825162240, "crc32": "6ae7155d" },
+        { "name": "USA (trimmed XISO)", "size": 1122172928, "crc32": "d2d65cc7" }
       ]
     }
   ],
