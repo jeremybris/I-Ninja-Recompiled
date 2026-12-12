@@ -66,6 +66,7 @@ Addresses are in `default.xbe` (USA), as loaded.
 | `0x15C494` | Pointer to the camera object, world matrix at `+0x80`. |
 | `0x151910` | Pointer to the display mode, 2 is widescreen. |
 | `0x1192C4`, `0x110018` | The floats 0.75 and 4/3 that the HUD is scaled by in widescreen. `0x1192C4` is also read by code that is not about the screen (`0x13A65`, `0x2E1FF`, `0x2E93B`). |
+| `0x2F940` | Places a line of text in its box. In widescreen it moves right-aligned and centred text by 0.25 and 0.125 of the box width (`0x10FECC`, `0x10FEC8`, floats other code reads too), to make up for the 0.75. |
 | `0x111588` | 0.83, the field of view factor for widescreen. |
 | `0x645C0` | Flushes the renderer's queue. Lists at renderer `+0x77C` and `+0x44734`, matrix pool at `+0xC770`. |
 | `0x62A70` | Draws the queued text. Queue: next pointer `0x144638`, count `0x142630`; fonts listed from `0x14463C`. |

@@ -3,6 +3,7 @@
 //   - the 3D view gets an aspect of 16/9 and 0.83 of its vertical field of view (sub_0005E9F0);
 //   - the HUD, text and sprites are drawn 0.75 as wide (the float at 0x1192C4 and two immediates), and what is
 //     measured across the screen counts it 4/3 as wide (the float at 0x110018).
+//   - text in a box is moved right by the room the narrower drawing leaves (sub_0002F940).
 // The port keeps the game in widescreen mode and gives it the shape the frame is shown at (app::Aspect) in place
 // of 16:9: the projection's aspect, and (4/3) / aspect and aspect / (4/3) for the two factors. A wider picture
 // shows more to the sides, with the height of view 16:9 has.
@@ -21,6 +22,8 @@ namespace {
 constexpr uint32_t kMode = 0x151910;       // pointer to the display mode, 2 is widescreen
 constexpr uint32_t kNarrow = 0x1192C4;     // 0.75: also read by code that has nothing to do with the screen
 constexpr uint32_t kWiden = 0x110018;      // 4/3: only read for widescreen
+constexpr uint32_t kShiftRight = 0x10FECC; // 0.25 and 0.125: how far a line of text moves right in its box when it
+constexpr uint32_t kShiftCentre = 0x10FEC8; // is drawn 0.75 as wide; both are read by other code too
 constexpr float kFovWide = 0.83f;          // the game's own factor for 16:9 (0x111588)
 
 float Narrow() { return (4.0f / 3.0f) / app::Aspect(); }
@@ -59,6 +62,13 @@ void AspectProjection(X86Context& ctx, uint8_t* base) {
 // before a widescreen read of the 0.75, and before one that is not about the screen
 void AspectWide(X86Context& ctx, uint8_t* base) { Put(base, kNarrow, Narrow()); }
 void AspectPlain(X86Context& ctx, uint8_t* base) { Put(base, kNarrow, 0.75f); }
+
+// sub_0002F940 places a line of text in a box of the width at this+0xC, in widescreen moved right by what the
+// narrower drawing leaves free: all of it for right-aligned text, half for centred. Before and after those reads.
+void AspectShiftRight(X86Context& ctx, uint8_t* base) { Put(base, kShiftRight, 1.0f - Narrow()); }
+void AspectShiftRightDone(X86Context& ctx, uint8_t* base) { Put(base, kShiftRight, 0.25f); }
+void AspectShiftCentre(X86Context& ctx, uint8_t* base) { Put(base, kShiftCentre, (1.0f - Narrow()) / 2); }
+void AspectShiftCentreDone(X86Context& ctx, uint8_t* base) { Put(base, kShiftCentre, 0.125f); }
 
 // sub_00061C10 has just set its sprite's width factor at ecx+0x90
 void AspectSprite(X86Context& ctx, uint8_t* base) {

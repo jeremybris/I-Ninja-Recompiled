@@ -348,6 +348,18 @@ call = "AspectWide"
 at = 0x61517
 call = "AspectWide"
 [[hook]]
+at = 0x2F994
+call = "AspectShiftRight"
+[[hook]]
+at = 0x2F99A
+call = "AspectShiftRightDone"
+[[hook]]
+at = 0x2F9A1
+call = "AspectShiftCentre"
+[[hook]]
+at = 0x2F9A7
+call = "AspectShiftCentreDone"
+[[hook]]
 at = 0x13A65
 call = "AspectPlain"
 [[hook]]
