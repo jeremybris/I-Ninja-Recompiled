@@ -6,6 +6,9 @@
 #include <fstream>
 #include <map>
 
+#ifndef _WIN32
+#include "core/host.h"  // _fseeki64; windows.h would rename this file's own functions
+#endif
 #include "kernel/disc.h"
 #include "kernel/kernel.h"
 #include "kernel/exports.h"

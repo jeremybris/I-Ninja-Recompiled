@@ -2,8 +2,7 @@
 // "Quit current game and return to title screen?" prompt, the pause script asks for the level 9-99, the title
 // screen. Seen from the script's native calls: the prompt's text is replaced when the prompt starts, and the level
 // change that follows a Yes closes the window as its close button does.
-#define NOMINMAX
-#include <windows.h>
+#include "core/host.h"
 
 #include <cstring>
 
@@ -23,7 +22,7 @@ uint32_t g_text = 0;       // guest memory: the prompt's new text
 ULONGLONG g_prompted = 0;  // when the prompt was last drawn
 
 bool Readable(const uint8_t* base, uint32_t p, size_t size) {
-    return p >= 0x10000 && p < 0x7FF0000 && !IsBadReadPtr(base + p, size);
+    return p >= 0x10000 && p < 0x7FF0000 && host::Readable(base + p, size);
 }
 
 // The prompt's localized string object (the text of each language from +4), given the new text.
@@ -52,7 +51,7 @@ void QuitNative(X86Context& ctx, uint8_t* base, uint32_t args) {
         if (Prompt(base, a[0])) g_prompted = GetTickCount64();
     } else if (g_prompted && GetTickCount64() - g_prompted < 5000 && Readable(base, a[1], sizeof kTitleLevel) &&
                !std::memcmp(base + a[1], kTitleLevel, sizeof kTitleLevel)) {
-        PostMessageW((HWND)app::Window(), WM_CLOSE, 0, 0);
-        Sleep(INFINITE);  // the game stops here; the window's thread ends the program
+        app::Quit();
+        for (;;) Sleep(1000);  // the game stops here; the window's thread ends the program
     }
 }

@@ -1,10 +1,4 @@
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "core/host.h"
 
 #include <atomic>
 #include <chrono>
@@ -20,6 +14,7 @@
 #include "kernel/kernel.h"
 #include "xdk/hle.h"
 
+#ifdef _WIN32
 #include <intrin.h>
 
 // the C runtime functions the game code DLL calls, passed on to the DLLs that have them
@@ -40,6 +35,10 @@
 #pragma comment(linker, "/EXPORT:exp2=ucrtbase.exp2")
 #pragma comment(linker, "/EXPORT:ldexp=ucrtbase.ldexp")
 #pragma comment(linker, "/EXPORT:frexp=ucrtbase.frexp")
+#else
+// Linux: the game code's undefined names bind to this executable's and to the C and C++ libraries it has loaded
+#include <dlfcn.h>
+#endif
 
 namespace {
 
@@ -50,6 +49,9 @@ uint32_t g_lo = 0, g_hi = 0;
 const X86FuncMapping* g_mappings = nullptr;
 const uint32_t* g_continuations = nullptr;
 uint32_t g_entry = 0;
+#ifndef _WIN32
+void* g_code = nullptr;  // the game code library's handle
+#endif
 
 struct Export {
     const char* name = nullptr;
@@ -67,8 +69,18 @@ namespace dispatch {
 
 // the game code DLL and its tables; data comes by name, as the delay loaded imports carry only functions
 bool Load(const std::filesystem::path& dll) {
+#ifdef _WIN32
     HMODULE m = LoadLibraryW(dll.c_str());
     if (!m) return false;
+#else
+    void* m = dlopen(dll.c_str(), RTLD_NOW | RTLD_GLOBAL);
+    if (!m) {
+        LOGE("game code: %s", dlerror());
+        return false;
+    }
+    auto GetProcAddress = [](void* module, const char* name) { return dlsym(module, name); };
+    g_code = m;
+#endif
     g_mappings = reinterpret_cast<const X86FuncMapping*>(GetProcAddress(m, "X86FuncMappings"));
     g_continuations = reinterpret_cast<const uint32_t*>(GetProcAddress(m, "X86Continuations"));
     auto* lo = reinterpret_cast<const uint32_t*>(GetProcAddress(m, "X86CodeBase"));
@@ -85,6 +97,19 @@ bool Load(const std::filesystem::path& dll) {
     g_entry = *entry;
     return true;
 }
+
+#ifndef _WIN32
+// a recompiled body by name, for the host's calls to one (X86_ORIG_FUNC)
+X86Func* Original(const char* name) {
+    auto* fn = reinterpret_cast<X86Func*>(g_code ? dlsym(g_code, name) : nullptr);
+    if (!fn) {
+        LOGE("game code: %s is not in it", name);
+        logx::Flush();
+        std::abort();
+    }
+    return fn;
+}
+#endif
 
 uint32_t EntryPoint() { return g_entry; }
 bool InCode(uint32_t va) { return va >= g_lo && va < g_hi; }
@@ -235,7 +260,9 @@ void x86_trap(X86Context& ctx, uint32_t va, const char* what) {
     LOGE("guest trap at %08X: %s", va, what);
     kernel::LogGuestStack(ctx, 64);
     logx::Flush();
+#ifdef _WIN32
     __debugbreak();
+#endif
     std::abort();
 }
 

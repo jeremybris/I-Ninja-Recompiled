@@ -20,7 +20,9 @@
 
 #include <imgui.h>
 #include <backends/imgui_impl_vulkan.h>
+#ifdef _WIN32
 #include <backends/imgui_impl_win32.h>
+#endif
 
 #include "app/app.h"
 #include "core/diag.h"
@@ -545,7 +547,7 @@ private:
 
     // Init, in order, each callee right after its caller
     bool CreateInstance();
-    bool CreateSurface(HWND hwnd);
+    bool CreateSurface();
     bool PickDevice();
     bool CreateDevice();
     bool CreateLayouts();
@@ -739,8 +741,10 @@ private:
     bool colorspace_ext_ = false;  // the instance can ask swap chains for HDR10
     // Windows HDR on the window's display: the swap chain is HDR10, SDR encoded as Windows shows it, rather than left
     // to the driver, whose SDR shows darker than Direct3D's
+#ifdef _WIN32
     ComPtr<IDXGIFactory4> factory_;
     HMONITOR hdr_mon_ = nullptr;
+#endif
     bool hdr_display_ = false;
     bool hdr_want_ = false;  // the swap chain was made for a display with Windows HDR on
     bool hdr_out_ = false;   // the swap chain is HDR10
@@ -840,19 +844,17 @@ bool VulkanBackend::Init(uint32_t width, uint32_t height) {
     g_reversed_depth = true;
     guest_w_ = width;
     guest_h_ = height;
-    HWND hwnd = static_cast<HWND>(app::Window());
     if (!LoadVulkan()) {
-        LOGE("vulkan: vulkan-1.dll not found");
+        LOGE("vulkan: the Vulkan library was not found");
         return false;
     }
-    if (!CreateInstance() || !CreateSurface(hwnd) || !PickDevice() || !CreateDevice()) return false;
+    if (!CreateInstance() || !CreateSurface() || !PickDevice() || !CreateDevice()) return false;
     memory_.Init(physical_, device_);
     if (!CreateLayouts() || !CreateFrames()) return false;
     // a minimized window gets its swap chain once it is back
-    RECT rc;
-    GetClientRect(hwnd, &rc);
-    uint32_t w = uint32_t(std::max<LONG>(rc.right - rc.left, 1));
-    uint32_t h = uint32_t(std::max<LONG>(rc.bottom - rc.top, 1));
+    app::Mode client = app::ClientSize();
+    uint32_t w = std::max<uint32_t>(client.width, 1);
+    uint32_t h = std::max<uint32_t>(client.height, 1);
     DetectHdr();
     if (!CreateSwapChain(w, h, app::Get().vsync, hdr_display_) && !minimized_) return false;
     Begin();
@@ -926,7 +928,11 @@ bool VulkanBackend::CreateInstance() {
     VkApplicationInfo ai{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     ai.pApplicationName = app::kGame.log;
     ai.apiVersion = VK_API_VERSION_1_3;
+#ifdef _WIN32
     std::vector<const char*> extensions = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME};
+#else
+    std::vector<const char*> extensions = app::VulkanSurfaceExtensions();  // the window system's, from SDL
+#endif
     uint32_t n = 0;
     vkEnumerateInstanceExtensionProperties(nullptr, &n, nullptr);
     std::vector<VkExtensionProperties> available(n);
@@ -946,11 +952,15 @@ bool VulkanBackend::CreateInstance() {
     return true;
 }
 
-bool VulkanBackend::CreateSurface(HWND hwnd) {
+bool VulkanBackend::CreateSurface() {
+#ifdef _WIN32
     VkWin32SurfaceCreateInfoKHR si{VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR};
     si.hinstance = GetModuleHandleW(nullptr);
-    si.hwnd = hwnd;
+    si.hwnd = static_cast<HWND>(app::Window());
     if (vkCreateWin32SurfaceKHR(instance_, &si, nullptr, &surface_) != VK_SUCCESS) {
+#else
+    if (!app::CreateVulkanSurface(instance_, &surface_)) {
+#endif
         surface_ = VK_NULL_HANDLE;
         LOGE("vulkan: no surface for the window");
         return false;
@@ -2705,7 +2715,7 @@ void VulkanBackend::CopyByDraw(Target& src_t, Target& dst_t, const CopyList& l) 
         float w = (r.x1 - r.x0) * dst_scale;
         float h = (r.y1 - r.y0) * dst_scale;
         // a Vulkan scissor starts inside the target
-        RECT scissor{std::max(LONG(x), 0L), std::max(LONG(y), 0L), std::min(LONG(x + w), LONG(dst_t.w)),
+        RECT scissor{std::max(LONG(x), LONG(0)), std::max(LONG(y), LONG(0)), std::min(LONG(x + w), LONG(dst_t.w)),
                      std::min(LONG(y + h), LONG(dst_t.h))};
         if (scissor.right <= scissor.left || scissor.bottom <= scissor.top) continue;
         SetViewport(x, y, w, h);
@@ -2812,6 +2822,7 @@ void VulkanBackend::FinishCapture(const Surface& front) {
 
 // a factory made before Windows HDR was switched no longer tells
 void VulkanBackend::DetectHdr() {
+#ifdef _WIN32
     HMONITOR mon = MonitorFromWindow(static_cast<HWND>(app::Window()), MONITOR_DEFAULTTONEAREST);
     if (factory_ && mon == hdr_mon_ && factory_->IsCurrent()) return;
     hdr_mon_ = mon;
@@ -2824,13 +2835,12 @@ void VulkanBackend::DetectHdr() {
     hdr_display_ = found && desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
     paper_nits_ = SdrWhiteNits(mon);
     LOGR("Display HDR: %s, SDR white %.0f nits", hdr_display_ ? "on" : "off", paper_nits_);
+#endif  // Linux: the frame goes out as SDR
 }
 
 void VulkanBackend::ResizeSwap() {
-    RECT rc;
-    GetClientRect(static_cast<HWND>(app::Window()), &rc);
-    uint32_t w = uint32_t(std::max<LONG>(rc.right - rc.left, 0));
-    uint32_t h = uint32_t(std::max<LONG>(rc.bottom - rc.top, 0));
+    app::Mode client = app::ClientSize();
+    uint32_t w = client.width, h = client.height;
     bool vsync = app::Get().vsync;
     minimized_ = !w || !h;
     if (minimized_) return;
@@ -3044,7 +3054,7 @@ void VulkanBackend::BlitFrame(Target& t) {
 void VulkanBackend::RenderUi() {
     std::lock_guard lock(app::UiLock());
     ImGui_ImplVulkan_NewFrame();
-    ImGui_ImplWin32_NewFrame();
+    app::UiNewFrame();
     ImGui::NewFrame();
     if (app::kGame.ui) app::kGame.ui(fps_);
     ImGui::Render();

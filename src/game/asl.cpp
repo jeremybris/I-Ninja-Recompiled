@@ -1,7 +1,6 @@
 // The game's script interpreter (ASL, sub_000488E0) calls native functions as fn(strat, [result,] args).
 // ININJA_ASL_TRACE=1 logs each distinct call that passes a string, to asl_trace.log beside the exe.
-#define NOMINMAX
-#include <windows.h>
+#include "core/host.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -17,7 +16,7 @@ void QuitNative(X86Context& ctx, uint8_t* base, uint32_t args);
 namespace {
 
 bool Printable(const uint8_t* base, uint32_t p, std::string& out) {
-    if (p < 0x10000 || p >= 0x7FF0000 || IsBadReadPtr(base + p, 81)) return false;
+    if (p < 0x10000 || p >= 0x7FF0000 || !host::Readable(base + p, 81)) return false;
     out.clear();
     for (int i = 0; i < 80; i++) {
         uint8_t c = base[p + i];
@@ -40,8 +39,8 @@ void Trace(X86Context& ctx, uint8_t* base, uint32_t strat, uint32_t args, char s
     char buf[64];
     bool any = false;
     for (int i = 0; i < 8; i++) {
-        uint32_t v = IsBadReadPtr(base + args + i * 4, 4) ? 0 : *(uint32_t*)(base + args + i * 4);
-        uint32_t loc = v >= 0x10000 && v < 0x7FF0000 && !IsBadReadPtr(base + v, 8) ? *(uint32_t*)(base + v + 4) : 0;
+        uint32_t v = !host::Readable(base + args + i * 4, 4) ? 0 : *(uint32_t*)(base + args + i * 4);
+        uint32_t loc = v >= 0x10000 && v < 0x7FF0000 && host::Readable(base + v, 8) ? *(uint32_t*)(base + v + 4) : 0;
         if (Printable(base, loc, s)) {
             line += " L\"" + s + "\"";
         } else if (Printable(base, v, s)) {

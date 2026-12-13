@@ -23,7 +23,14 @@ typedef double __attribute__((aligned(1), may_alias)) x86_f64u;
 
 // The recompiled code is built on the player's PC into a DLL beside the executable (app/game_code.cpp). The executable
 // exports the runtime and its overrides, which the DLL imports; a function with no override links to its body.
-#ifdef X86_GAME_CODE
+#ifndef _WIN32
+// Linux: the code is a shared library the executable opens. Every name is exported by default; a recompiled function
+// is a weak alias of its body, which the executable's override of the same name takes the place of.
+#define X86_HOST_API
+#define X86_HOST_EXPORT __attribute__((visibility("default"), used))
+#define X86_WEAK_FUNC(name, impl) \
+    extern "C" void name(X86Context& __restrict ctx, uint8_t* base) __attribute__((weak, alias(#impl)));
+#elif defined(X86_GAME_CODE)
 #define X86_HOST_API __declspec(dllimport)
 #define X86_HOST_EXPORT
 #define X86_WEAK_FUNC(name, impl) __pragma(comment(linker, "/alternatename:" #name "=" #impl))
@@ -37,6 +44,23 @@ extern "C" __attribute__((used)) inline int _fltused = 0;
 
 #define X86_FUNC(name) extern "C" X86_HOST_EXPORT void name(X86Context& __restrict ctx, uint8_t* base)
 #define X86_EXTERN_FUNC(name) extern "C" void name(X86Context& __restrict ctx, uint8_t* base)
+// The host's declaration of a recompiled body it calls, __imp__sub_XXXXXXXX. Windows links it through the game code's
+// import library; on Linux the body is looked up in the game code by name at its first call.
+#if defined(_WIN32) || defined(X86_GAME_CODE)
+#define X86_ORIG_FUNC(name) X86_EXTERN_FUNC(name)
+#else
+namespace dispatch {
+using X86OrigFunc = void(X86Context& __restrict ctx, uint8_t* base);
+X86OrigFunc* Original(const char* name);
+}
+#define X86_ORIG_FUNC(name) X86_ORIG_FUNC_(name)  // a name given as a macro is expanded first
+#define X86_ORIG_FUNC_(name)                                              \
+    static inline void name(X86Context& __restrict ctx, uint8_t* base) {   \
+        static dispatch::X86OrigFunc* const body = dispatch::Original(#name); \
+        body(ctx, base);                                                  \
+    }                                                                     \
+    static_assert(true, "")
+#endif
 // [xbe] trace: logs the caller and arguments on entry, eax on return
 #define X86_TRACED_FUNC(name, impl, va)                                       \
     extern "C" void name##_traced(X86Context& __restrict ctx, uint8_t* base) { \

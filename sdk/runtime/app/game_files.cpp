@@ -1,12 +1,6 @@
 // The game in assets, or the copy --game names: its files, or a disc image (.iso) with this executable's xbe on it. The xbe must be the one
 // this executable was recompiled from; another release's would run its own data under this code.
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "core/host.h"
 
 #include <algorithm>
 #include <cwctype>
@@ -73,7 +67,11 @@ std::string Sha1(const std::vector<uint8_t>& data) {
 // what is wrong with the player's copy: a message box, or for --prepare a line a launcher reads
 void Refuse(const wchar_t* text) {
     if (!PrepareOnly()) {
+#ifdef _WIN32
         MessageBoxW(nullptr, text, kGame.short_title, MB_ICONERROR);
+#else
+        MessageBox(text);
+#endif
         return;
     }
     LOGE("Game: %ls", text);
@@ -149,7 +147,11 @@ bool FindGame(GameFiles& game) {
     std::wstring text = other_name.filename().wstring() +
                         L" is a different release of the game than this build was made from, and will most likely "
                         L"crash.\n\nStart it anyway?";
+#ifdef _WIN32
     if (MessageBoxW(nullptr, text.c_str(), kGame.short_title, MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) return false;
+#else
+    if (!MessageBox(text, true)) return false;
+#endif
     game = std::move(other);
     kernel::MountDisc(std::move(other_disc));
     return true;

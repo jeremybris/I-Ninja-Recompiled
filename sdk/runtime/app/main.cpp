@@ -245,6 +245,28 @@ int Instance() {
 
 void* Window() { return g_hwnd; }
 
+Mode ClientSize() {
+    RECT rc{};
+    GetClientRect(g_hwnd, &rc);
+    return {uint32_t(std::max<LONG>(rc.right - rc.left, 0)), uint32_t(std::max<LONG>(rc.bottom - rc.top, 0))};
+}
+
+void UiNewFrame() { ImGui_ImplWin32_NewFrame(); }
+bool Focused() { return g_hwnd && GetForegroundWindow() == g_hwnd; }
+bool KeyHeld(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+void Quit() { PostMessageW(g_hwnd, WM_CLOSE, 0, 0); }
+uintptr_t DisplayId() { return uintptr_t(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY)); }
+
+uint32_t RefreshRate() {
+    MONITORINFOEXW mi{};
+    mi.cbSize = sizeof(mi);
+    DEVMODEW mode{};
+    mode.dmSize = sizeof(mode);
+    HMONITOR mon = MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY);
+    bool ok = GetMonitorInfoW(mon, &mi) && EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &mode);
+    return ok && mode.dmDisplayFrequency > 1 ? mode.dmDisplayFrequency : 0;
+}
+
 std::recursive_mutex& UiLock() {
     static std::recursive_mutex m;
     return m;
@@ -257,19 +279,12 @@ namespace {
 
 // the game window's monitor's refresh rate, read again each second (a mode change, a move to another monitor); 0
 // when unreadable
-uint32_t RefreshRate() {
+uint32_t CachedRefreshRate() {
     static uint32_t rate = 0;
     static ULONGLONG next = 0;
     if (ULONGLONG now = GetTickCount64(); now >= next) {
         next = now + 1000;
-        MONITORINFOEXW mi{};
-        mi.cbSize = sizeof(mi);
-        DEVMODEW mode{};
-        mode.dmSize = sizeof(mode);
-        rate = GetMonitorInfoW(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY), &mi) &&
-                       EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &mode) && mode.dmDisplayFrequency > 1
-                   ? mode.dmDisplayFrequency
-                   : 0;
+        rate = app::RefreshRate();
     }
     return rate;
 }
@@ -280,7 +295,7 @@ void Pace() {
     using clock = std::chrono::steady_clock;
     static clock::time_point next = clock::now();
     uint32_t cap = Get().fps_cap;
-    if (cap == kFpsCapRefresh) cap = RefreshRate();
+    if (cap == kFpsCapRefresh) cap = CachedRefreshRate();
     auto now = clock::now();
     if (!cap) {
         next = now;

@@ -53,7 +53,8 @@ Supports Xbox, PlayStation and Switch controllers, with hot plugging and rumble.
 ### Minimum
 - **OS**
   - Windows 10 64-bit
-- **GPU** with support for Direct3D 12, Direct3D 11 or Vulkan 1.3
+  - Linux, 64-bit x86 (see [Linux](#linux))
+- **GPU** with support for Direct3D 12, Direct3D 11 or Vulkan 1.3 (Vulkan 1.3 on Linux)
 
 ## Building
 
@@ -73,6 +74,21 @@ Run `build.bat`. The first build recompiles the game and takes a while. The exe 
 
 ### 5. Build the Installer
 Run `tools\installer\make_installer.cmd`. It writes the installer and the zip of a release into `dist`, the zip with `recomplauncher.json` at its top.
+
+## Linux
+
+The port also builds and runs natively on 64-bit x86 Linux, on the `linux` branch for now. It draws with Vulkan, takes its window, input and sound from SDL, and builds the game's code on first start with the system's Clang, so `clang` must be installed to play. HDR, the Direct3D renderers and system link play are Windows only.
+
+To build it, on Ubuntu:
+
+```sh
+sudo apt install clang lld cmake ninja-build git pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libudev-dev libdbus-1-dev
+tools/linux/build.sh
+```
+
+The program is written to `out/build/linux-release`; put the game in an `assets` folder beside it and run `./ININJA`. `tools/linux/package.sh` packs a release into `dist`. A release runs on systems with a C library at least as new as the one it was built on, so build on the oldest system you want to support.
+
+It has been run in a window on Ubuntu under WSL with a software Vulkan driver: the title screen, loading a save, play, the pause menu and Quit Game. A real graphics card, a controller, the keyboard, fullscreen and how the sound comes out have not been tried yet.
 
 ## Credits
 

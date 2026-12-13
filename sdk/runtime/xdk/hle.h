@@ -182,7 +182,7 @@ inline uint32_t Call(X86Context& ctx, uint32_t fn, const Map& m, std::initialize
 
 // Runs before the recompiled function, which then sees its arguments untouched
 #define HLE_WRAP_(fn, guest, orig, A)                \
-    X86_EXTERN_FUNC(orig);                           \
+    X86_ORIG_FUNC(orig);                             \
     static void fn(X86Context& ctx, const A& a);     \
     X86_FUNC(guest) {                                \
         fn(ctx, A{ctx});                             \

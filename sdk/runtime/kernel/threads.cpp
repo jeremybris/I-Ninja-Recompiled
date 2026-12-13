@@ -6,8 +6,7 @@
 
 #include "kernel/kernel.h"
 
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+#include "core/host.h"
 
 namespace kernel {
 
@@ -77,26 +76,26 @@ void MarkExited(Thread& t, uint32_t code) {
     SignalChanged();
 }
 
-void NameHostThread(const char* name) {
-    wchar_t w[64];
-    size_t i = 0;
-    for (; name[i] && i < 63; i++) w[i] = wchar_t(name[i]);
-    w[i] = 0;
-    using Fn = HRESULT(WINAPI*)(HANDLE, PCWSTR);
-    static Fn set = reinterpret_cast<Fn>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetThreadDescription")));
-    if (set) set(GetCurrentThread(), w);
-}
+void NameHostThread(const char* name) { host::NameThread(name); }
+
+#ifndef _WIN32
+struct ThreadExit {};  // thrown by ExitThread, where Windows ends the thread in place
+#endif
 
 // recompiled code nests host frames as deep as the guest's calls, give it room
 void Spawn(std::function<void()> fn) {
     auto* f = new std::function<void()>(std::move(fn));
-    auto entry = [](void* p) -> DWORD {
+    host::StartThread(64u << 20, [](void* p) {
         std::unique_ptr<std::function<void()>> g(static_cast<std::function<void()>*>(p));
+#ifdef _WIN32
         (*g)();
-        return 0;
-    };
-    HANDLE h = ::CreateThread(nullptr, 64u << 20, entry, f, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
-    if (h) ::CloseHandle(h);
+#else
+        try {
+            (*g)();
+        } catch (const ThreadExit&) {
+        }
+#endif
+    }, f);
 }
 
 }  // namespace
@@ -185,7 +184,11 @@ void ExitThread(uint32_t code) {
         Unregister(t);
     }
     t_current.reset();
+#ifdef _WIN32
     ::ExitThread(code);
+#else
+    throw ThreadExit{};  // unwinds to the thread's first frame (Spawn)
+#endif
 }
 
 void Resume(Thread& t) {

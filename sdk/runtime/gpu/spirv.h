@@ -1,14 +1,10 @@
 #pragma once
-// HLSL to SPIR-V for the Vulkan renderer, with DXC's dxcompiler.dll beside the exe
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+// HLSL to SPIR-V for the Vulkan renderer, with DXC's dxcompiler.dll (libdxcompiler.so) beside the exe
+#include "core/host.h"
+#ifdef _WIN32
 #include <d3dcommon.h>
 #include <wrl/client.h>
+#endif
 
 #include <cstdint>
 #include <string>

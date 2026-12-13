@@ -11,13 +11,7 @@
 // hdd\Import otherwise) is read at the next start: each used slot in it goes into a free slot of the Xbox save, and
 // the file is renamed to <name>.imported. Read: GameCube .gcs, .gci and .sav, PlayStation 2 .max (Action Replay
 // Max) and the bare BASLUS-20705cardx file.
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "core/host.h"
 
 #include <algorithm>
 #include <cstring>
@@ -282,15 +276,15 @@ void Sign(Bytes& save) {
 
 // the save's own files, as the game leaves them, when there is no save yet
 void WriteMeta(const fs::path& folder) {
-    auto text = [](const fs::path& path, const std::wstring& lines) {
+    auto text = [](const fs::path& path, const std::u16string& lines) {
         std::error_code ec;
         if (fs::exists(path, ec)) return;
         std::string bytes = "\xFF\xFE";
         bytes.append(reinterpret_cast<const char*>(lines.data()), lines.size() * 2);
         WriteFile(path, bytes.data(), bytes.size());
     };
-    text(folder / "SaveMeta.xbx", L"Name=Save Game\r\nNoCopy=1\r\n");
-    text(folder.parent_path() / "TitleMeta.xbx", L"TitleName=I-Ninja\r\n");
+    text(folder / "SaveMeta.xbx", u"Name=Save Game\r\nNoCopy=1\r\n");
+    text(folder.parent_path() / "TitleMeta.xbx", u"TitleName=I-Ninja\r\n");
 }
 
 }  // namespace
@@ -347,7 +341,7 @@ void ImportSaves(const wchar_t* hdd) {
             continue;
         }
         fs::path done = path;
-        done += L".imported";
+        done += ".imported";
         fs::rename(path, done, ec);
     }
     if (!changed) return;

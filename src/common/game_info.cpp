@@ -2,7 +2,7 @@
 #include "core/input.h"
 #include "../game/port.h"
 
-#include <windows.h>
+#include "core/host.h"
 
 #include <chrono>
 #include <cstdlib>
@@ -16,15 +16,13 @@ namespace {
 enum : uint16_t { kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kStart = 16, kBack = 32, kLeftThumb = 64, kRightThumb = 128 };
 enum { kA, kB, kX, kY, kBlack, kWhite, kLeftTrigger, kRightTrigger };
 
-HWND g_window = nullptr;
-
-bool Held(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+bool Held(int vk) { return app::KeyHeld(vk); }
 
 // Keyboard as a controller on port 1, while the game window has the focus:
 // WASD or the arrows move, IJKL turn the camera, Enter Start, Backspace Back,
 // Space A, Left Ctrl X, Left Shift B, E Y, Q and R the triggers, 1 and 2 white and black.
 void Keyboard(input::Pad& pad) {
-    if (!g_window || GetForegroundWindow() != g_window) return;
+    if (!app::Focused()) return;
     auto stick = [](int neg, int neg2, int pos, int pos2) {
         int v = (Held(pos) || Held(pos2) ? 1 : 0) - (Held(neg) || Held(neg2) ? 1 : 0);
         return int16_t(v * 32767);
@@ -124,9 +122,9 @@ const app::GameInfo app::kGame = {
     .save = nullptr,                        // writes more into it
     .init = [] { recomp_opt::Apply(); },                     // after the settings load, before the window and boot
     .loaded = nullptr,                      // image in memory, before its entry point runs
-    .window = [](void* hwnd) { g_window = HWND(hwnd); recomp_opt::Apply(); },  // the game window is up
+    .window = [](void*) { recomp_opt::Apply(); },  // the game window is up
     .message = nullptr,                     // window messages first; true takes one
-    .ui = [](double fps) { recomp_menu::Draw(fps, g_window && GetForegroundWindow() == g_window); },  // the Recomp menu
+    .ui = [](double fps) { recomp_menu::Draw(fps, app::Focused()); },  // the Recomp menu
     .pad = PadHook,                         // keyboard and scripted test input on port 1
     .rumble = nullptr,                      // changes a rumble before it is set
     .storage = ImportSaves,                 // the hard drive folder is known, before boot

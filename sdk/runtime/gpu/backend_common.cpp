@@ -1,17 +1,24 @@
 #include "gpu/backend_common.h"
 
+#ifdef _WIN32
 #include <d3d12.h>
 #include <wrl/client.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <ctime>
 #include <cwchar>
 #include <vector>
 
 #include "app/app.h"
 #include "core/log.h"
+#ifdef _WIN32
 #include "gpu/ext.h"
+#else
+#include "gpu/spirv.h"
+#endif
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 
@@ -760,10 +767,9 @@ void CaptureShader(CaptureLog& cap, const char* kind, uint64_t key, const std::s
 }  // namespace
 
 void StartCapture(CaptureLog& cap) {
-    SYSTEMTIME tm;
-    GetLocalTime(&tm);
-    char stamp[32];
-    snprintf(stamp, sizeof(stamp), "%02u%02u%02u", tm.wHour, tm.wMinute, tm.wSecond);
+    std::time_t now = std::time(nullptr);
+    char stamp[32] = {};
+    std::strftime(stamp, sizeof(stamp), "%H%M%S", std::localtime(&now));
     std::error_code ec;
     cap.dir = std::filesystem::weakly_canonical(app::DataDir() / diag::CaptureDir() / stamp, ec);
     std::filesystem::create_directories(cap.dir, ec);
@@ -813,6 +819,26 @@ void WriteBmp(const CaptureLog& cap, const char* name, const std::vector<uint8_t
     fclose(f);
 }
 
+#ifndef _WIN32
+bool CompileSpirvBytes(const std::string& src, const std::string& entry, const std::string& profile, uint32_t textures,
+                       uint32_t samplers, std::vector<uint8_t>& code, std::string& errors);  // spirv_linux.cpp
+
+Microsoft::WRL::ComPtr<ID3DBlob> CompileSpirv(const std::string& src, const std::string& entry,
+                                              const std::string& profile, std::string& errors) {
+    Microsoft::WRL::ComPtr<ID3DBlob> blob;
+    blob.Attach(new ID3DBlob);
+    if (!CompileSpirvBytes(src, entry, profile, kSpirvTextureBinding, kSpirvSamplerBinding, blob->bytes, errors))
+        return nullptr;
+    return blob;
+}
+
+// Linux has the Vulkan renderer alone, whatever the settings file names
+app::Renderer Renderer(app::Renderer) { return app::Renderer::Vulkan; }
+std::unique_ptr<Backend> CreateRenderer(app::Renderer) { return CreateVulkanBackend(); }
+std::unique_ptr<Backend> CreateBackend() { return CreateVulkanBackend(); }
+std::unique_ptr<Backend> CreateD3D11Backend() { return CreateVulkanBackend(); }
+bool D3D12Supported() { return false; }
+#else
 app::Renderer Renderer(app::Renderer setting) { return g_extension ? app::Renderer::D3D12 : setting; }
 
 std::unique_ptr<Backend> CreateRenderer(app::Renderer setting) {
@@ -884,5 +910,6 @@ float SdrWhiteNits(HMONITOR mon) {
     }
     return kDefaultPaperNits;
 }
+#endif  // _WIN32
 
 }  // namespace gpu

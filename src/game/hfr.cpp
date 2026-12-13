@@ -8,8 +8,7 @@
 //     before. Entries are matched by object and model.
 // What the draw builds itself from the current step (particles, the HUD) is shown as it is.
 // ININJA_HFR_LOG=1 logs what was matched, to the game's log.
-#define NOMINMAX
-#include <windows.h>
+#include "core/host.h"
 
 #include <chrono>
 #include <cmath>

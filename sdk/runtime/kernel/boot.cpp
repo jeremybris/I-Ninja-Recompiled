@@ -6,13 +6,10 @@
 #include "app/app.h"
 #include "kernel/kernel.h"
 
-#ifndef NOMINMAX
-#define NOMINMAX
+#include "core/host.h"
+#ifndef _WIN32
+#include <unistd.h>
 #endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
 #include "xbe/xbe.h"
 
 namespace dispatch {
@@ -165,6 +162,22 @@ const char* ImageExe(std::string xbe_path) {
     return nullptr;
 }
 
+#ifndef _WIN32
+// Linux: the next image takes this process's place, with the same arguments
+void Relaunch(const char* exe) {
+    logx::Flush();
+    xnet::CloseSockets();
+    std::vector<std::string> args = app::Arguments();
+    std::string path = (app::ExeDir() / exe).string();
+    if (std::find(args.begin(), args.end(), "--relaunched") == args.end()) args.push_back("--relaunched");
+    std::vector<char*> argv{path.data()};
+    for (size_t i = 1; i < args.size(); i++) argv.push_back(args[i].data());
+    argv.push_back(nullptr);
+    execv(path.c_str(), argv.data());
+    LOGE("relaunch: cannot start %s", path.c_str());
+    std::_Exit(0);
+}
+#else
 std::wstring HandoverEvent(unsigned long process) {
     return L"Local\\" + std::wstring(app::kGame.name) + L"Handover-" + std::to_wstring(process);
 }
@@ -225,6 +238,7 @@ void Relaunch(const char* exe) {
     }
     std::_Exit(0);
 }
+#endif
 
 void Shutdown(int code) {
     LOGR("Exit (%d)", code);

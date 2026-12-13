@@ -65,6 +65,12 @@ std::filesystem::path DataDir();
 bool DataDirGiven();
 // --name=value or --name value on the command line, empty without
 std::wstring Argument(const wchar_t* name);
+#ifndef _WIN32
+void SetArguments(int argc, char** argv);  // main's, before anything reads them
+const std::vector<std::string>& Arguments();
+// a message box: an error, or with ask a warning and Yes / No, true for Yes
+bool MessageBox(const std::wstring& text, bool ask = false);
+#endif
 // --prepare: build the game code without a window or a question, print "progress <0..1> <text>" lines, and exit
 bool PrepareOnly();
 void PrepareLine(const std::string& line);  // a line on standard output, UTF-8
@@ -81,7 +87,20 @@ std::string Sha1(const std::vector<uint8_t>& data);  // lower case hex
 // loaded; false after telling the player why the game cannot start, or when they chose not to start it yet
 bool PrepareGameCode(const GameFiles& game);
 int Instance();  // --instance N on the command line, 0 without: a second copy on this PC for system link tests
-void* Window();  // HWND
+void* Window();  // HWND; SDL_Window* on Linux
+Mode ClientSize();   // the game window's drawing area in pixels, 0 x 0 while it is minimized
+void UiNewFrame();   // the window's side of a new ImGui frame, UiLock held
+bool Focused();      // the game window has the keyboard
+bool KeyHeld(int vk);  // a key by its Windows virtual key code, wherever the focus is
+void Quit();         // any thread: closes the game window, which ends the program
+uintptr_t DisplayId();  // the display the game window is on
+uint32_t RefreshRate();  // that display's, in Hz; 0 when unreadable
+#ifndef _WIN32
+// the Vulkan renderer's window: the instance extensions its surface needs, and the surface (VkInstance,
+// VkSurfaceKHR*)
+std::vector<const char*> VulkanSurfaceExtensions();
+bool CreateVulkanSurface(void* instance, void* surface);
+#endif
 // boot splash: GameInfo::splash .bmp or .png beside the exe, up before the game window
 bool OpenSplash();        // window thread, at launch; false without one, and the game window opens at once
 void SplashFirstFrame();  // the game's first Swap: waits out the splash's minimum, then opens the game window

@@ -1,5 +1,5 @@
 // The Recomp options both menus show: the port's flags, the resolution and the frame rate.
-#include <windows.h>
+#include "core/host.h"
 
 #include <cstdio>
 #include <vector>
@@ -71,15 +71,7 @@ uint32_t RefreshRate() {
     static ULONGLONG next = 0;
     if (ULONGLONG now = GetTickCount64(); now >= next) {
         next = now + 1000;
-        MONITORINFOEXW mi{};
-        mi.cbSize = sizeof(mi);
-        DEVMODEW mode{};
-        mode.dmSize = sizeof(mode);
-        HMONITOR mon = MonitorFromWindow(static_cast<HWND>(app::Window()), MONITOR_DEFAULTTOPRIMARY);
-        rate = GetMonitorInfoW(mon, &mi) && EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &mode) &&
-                       mode.dmDisplayFrequency > 1
-                   ? mode.dmDisplayFrequency
-                   : 0;
+        rate = app::RefreshRate();
     }
     return rate;
 }

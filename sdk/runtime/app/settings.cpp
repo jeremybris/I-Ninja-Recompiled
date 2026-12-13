@@ -1,11 +1,5 @@
 // the settings file beside the exe, or in the data folder a launcher gave
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "core/host.h"
 
 #include <algorithm>
 #include <fstream>
@@ -43,8 +37,12 @@ std::filesystem::path File() { return DataDir() / kGame.settings; }
 
 // Wine and Proton run Vulkan natively and Direct3D through a translation layer
 Renderer DefaultRenderer() {
+#ifndef _WIN32
+    return Renderer::Vulkan;
+#else
     if (GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version")) return Renderer::Vulkan;
     return gpu::D3D12Supported() ? Renderer::D3D12 : Renderer::D3D11;
+#endif
 }
 
 Settings& Get() {
@@ -121,7 +119,12 @@ void Save() {
     std::ofstream f(tmp);
     f << Table() << "\n";
     f.close();
+#ifdef _WIN32
     if (f) MoveFileExW(tmp.c_str(), File().c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+#else
+    std::error_code ec;
+    if (f) std::filesystem::rename(tmp, File(), ec);
+#endif
 }
 
 void LogSettings() {
@@ -133,6 +136,7 @@ void LogSettings() {
         if (!line.empty()) LOGR("  %s", line.c_str());
 }
 
+#ifdef _WIN32
 Mode Desktop() {
     HMONITOR mon = MonitorFromWindow(static_cast<HWND>(Window()), MONITOR_DEFAULTTOPRIMARY);
     MONITORINFOEXW mi{};
@@ -143,6 +147,7 @@ Mode Desktop() {
         return {dm.dmPelsWidth, dm.dmPelsHeight};
     return {uint32_t(GetSystemMetrics(SM_CXSCREEN)), uint32_t(GetSystemMetrics(SM_CYSCREEN))};
 }
+#endif
 
 Mode Output() {
     const Settings& s = Get();
@@ -156,14 +161,14 @@ Mode CachedOutput() {
     struct Key {
         uint32_t width;
         uint32_t height;
-        HMONITOR monitor;
+        uintptr_t monitor;
         bool operator==(const Key&) const = default;
     };
     static std::mutex lock;
     static Key key{};
     static Mode mode{};
     const Settings& s = Get();
-    Key now{s.width, s.height, MonitorFromWindow(static_cast<HWND>(Window()), MONITOR_DEFAULTTOPRIMARY)};
+    Key now{s.width, s.height, DisplayId()};
     std::lock_guard<std::mutex> guard(lock);
     if (!(now == key) || !mode.height) {
         key = now;

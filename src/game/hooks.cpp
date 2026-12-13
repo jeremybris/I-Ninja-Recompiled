@@ -56,7 +56,7 @@ DSOUND_STUB(000C5697, 4)  // B009B IDirectSoundStream_SetRolloffCurve
 // as a movie that has played to its end. Story cutscenes are not touched.
 static bool g_skip_this_movie = false;
 
-X86_EXTERN_FUNC(__imp__sub_000134D0);
+X86_ORIG_FUNC(__imp__sub_000134D0);
 X86_FUNC(sub_000134D0) {
     std::string path;
     for (uint32_t p = kernel::R32(ctx.esp + 4); path.size() < 260; p++) {
@@ -72,7 +72,7 @@ X86_FUNC(sub_000134D0) {
     __imp__sub_000134D0(ctx, base);
 }
 
-X86_EXTERN_FUNC(__imp__sub_000E2147);
+X86_ORIG_FUNC(__imp__sub_000E2147);
 X86_FUNC(sub_000E2147) {
     if (g_skip_this_movie) {
         kernel::W32(kernel::R32(ctx.esp + 12), 2);

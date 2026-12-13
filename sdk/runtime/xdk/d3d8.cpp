@@ -1,12 +1,6 @@
 // Direct3D 8 (XDK 4831, 5659 and 5849) entry points the title calls, implemented on the host renderer.
 // Resource creation, locking and the XG helpers stay recompiled: they only manage memory.
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "core/host.h"
 
 #include <algorithm>
 #include <atomic>
@@ -301,6 +295,7 @@ void SetFrameBuffers(const char* caller, uint32_t pp) {
         g_backend = gpu::CreateThreadedBackend(gpu::CreateRenderer(renderer), renderer);
         if (!g_backend->Init(w, h)) {
             LOGE("d3d: renderer init failed");
+#ifdef _WIN32
             wchar_t text[160];
             swprintf(text, std::size(text),
                      L"%hs could not be started. Make sure your graphics card supports it and its driver is up to "
@@ -308,6 +303,10 @@ void SetFrameBuffers(const char* caller, uint32_t pp) {
                      app::RendererName(renderer));
             // no owner window: this runs on the title's thread and the window may already be fullscreen over the box
             MessageBoxW(nullptr, text, app::kGame.short_title, MB_ICONERROR | MB_TOPMOST);
+#else
+            app::MessageBox(L"Vulkan could not be started. Make sure your graphics card supports Vulkan 1.3 and its "
+                            L"driver is up to date.");
+#endif
             kernel::Shutdown(1);
         }
     }

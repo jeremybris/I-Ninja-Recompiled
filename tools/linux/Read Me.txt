@@ -1,0 +1,29 @@
+I-Ninja (original Xbox, USA) - PC port, Linux
+
+This is a static recompilation of the game's code to run on Linux. It contains none of the game: the game's
+code and data come from your own disc image.
+
+Starting
+  Put your disc image (.iso) in the assets folder, or start the game with  ./ININJA --game "path to the .iso".
+  ./ININJA starts the game; saved games are in hdd, settings in settings.toml, logs in logs.
+
+What it needs
+  A 64-bit x86 Linux with a graphics driver that supports Vulkan 1.3.
+  The Clang compiler (the package is named clang on most systems): the first start builds the game's code with it.
+
+First start
+  The first start prepares the game code from your disc image. A small window shows the progress as a bar, and
+  the terminal says what it is doing; it takes a few minutes and happens once (and again after an update of the
+  port). If it fails, the details are in logs/compile.log.
+
+Controls
+  An Xbox-style controller works as on the console. On the keyboard: WASD or the arrows move, IJKL turn the
+  camera, Enter is Start, Backspace is Back, Space is A, Left Shift B, Left Ctrl X, E is Y, Q and R the triggers.
+
+Options added by the port
+  In the game's Options screen (title screen or pause menu), move down past Reset Options to the Recomp group:
+  Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, Resolution, Aspect Ratio, Frame Rate, Anti-Aliasing,
+  Anisotropic Filter. Left and right change a row; the list scrolls. F1, or Back + Start, opens the same list.
+
+Not in the Linux version
+  HDR, the Direct3D renderers (it draws with Vulkan) and system link play.

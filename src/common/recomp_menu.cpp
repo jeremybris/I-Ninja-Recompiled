@@ -2,7 +2,7 @@
 // own code and data in the level archives, so this is an overlay rather than an entry in that screen.
 // Open and close: F1 on the keyboard, or Back + Start on the controller. D-pad or arrows move, A, Enter or
 // left/right change the option, B or Escape close it.
-#include <windows.h>
+#include "core/host.h"
 
 #include <atomic>
 #include <cstdio>
@@ -26,7 +26,7 @@ int g_selected = 0;
 
 uint32_t KeyboardKeys(bool focused) {
     if (!focused) return 0;
-    auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
+    auto down = [](int vk) { return app::KeyHeld(vk); };
     uint32_t k = 0;
     if (down(VK_F1)) k |= kToggle;
     if (!g_open) return k;
