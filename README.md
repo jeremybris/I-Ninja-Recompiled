@@ -77,7 +77,7 @@ Run `tools\installer\make_installer.cmd`. It writes the installer and the zip of
 
 ## Linux
 
-The port also builds and runs natively on 64-bit x86 Linux, on the `linux` branch for now. It draws with Vulkan, takes its window, input and sound from SDL, and builds the game's code on first start with the system's Clang, so `clang` must be installed to play. HDR, the Direct3D renderers and system link play are Windows only.
+The port also builds and runs natively on 64-bit x86 Linux. It draws with Vulkan, takes its window, input and sound from SDL, and builds the game's code on first start with the system's Clang, so `clang` must be installed to play. HDR, the Direct3D renderers and system link play are Windows only.
 
 To build it, on Ubuntu:
 
