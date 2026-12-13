@@ -1,2 +1,4 @@
 * text=auto
 *.bat text eol=crlf
+# shell scripts run on Linux, which takes no CRLF
+*.sh text eol=lf
