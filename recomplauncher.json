@@ -151,6 +151,24 @@
       "defaults": { "invert_camera_y": "false" }
     },
     {
+      "id": "language", "label": "Language", "group": "General",
+      "help": "The game's language. Match this PC picks your system's language the next time the game starts. This disc has English text only, so the other languages play in English for now.",
+      "choices": [
+        { "label": "Match this PC", "set": { "language": "65535" } },
+        { "label": "English", "set": { "language": "0" } },
+        { "label": "Mandarin Chinese", "set": { "language": "1" } },
+        { "label": "Hindi", "set": { "language": "2" } },
+        { "label": "Spanish", "set": { "language": "3" } },
+        { "label": "French", "set": { "language": "4" } },
+        { "label": "Arabic", "set": { "language": "5" } },
+        { "label": "Bengali", "set": { "language": "6" } },
+        { "label": "Portuguese", "set": { "language": "7" } },
+        { "label": "Russian", "set": { "language": "8" } },
+        { "label": "Urdu", "set": { "language": "9" } }
+      ],
+      "defaults": { "language": "65535" }
+    },
+    {
       "id": "skip_intro", "label": "Skip Intro Videos", "group": "General",
       "help": "Skips the logo videos when the game starts. Story cutscenes still play.",
       "choices": [

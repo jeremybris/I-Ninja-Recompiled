@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <atomic>
 #include <filesystem>
 #include <mutex>
 #include <string>
@@ -95,6 +96,12 @@ bool KeyHeld(int vk);  // a key by its Windows virtual key code, wherever the fo
 void Quit();         // any thread: closes the game window, which ends the program
 uintptr_t DisplayId();  // the display the game window is on
 uint32_t RefreshRate();  // that display's, in Hz; 0 when unreadable
+
+// What the title reads as the console's language (XC_LANGUAGE): 1 English, 2 Japanese, 3 German, 4 French, 5 Spanish,
+// 6 Italian, 7 Korean, 8 Chinese, 9 Portuguese. A title reads it when it starts.
+inline std::atomic<uint32_t> g_console_language{1};
+// the language the player's system is set to, as a tag such as "fr-FR" or "pt_BR"; empty when unreadable
+std::string SystemLanguage();
 #ifndef _WIN32
 // the Vulkan renderer's window: the instance extensions its surface needs, and the surface (VkInstance,
 // VkSurfaceKHR*)

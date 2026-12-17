@@ -23,7 +23,7 @@ Controls
 Options added by the port
   In the game's Options screen (title screen or pause menu), move down past Reset Options to the Recomp group:
   Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, Resolution, Aspect Ratio, Frame Rate, Anti-Aliasing,
-  Anisotropic Filter. Left and right change a row; the list scrolls. F1, or Back + Start, opens the same list.
+  Anisotropic Filter, Language. Left and right change a row; the list scrolls. F1, or Back + Start, opens the same list.
 
 Not in the Linux version
   HDR, the Direct3D renderers (it draws with Vulkan) and system link play.

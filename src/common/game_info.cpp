@@ -117,6 +117,7 @@ const app::GameInfo app::kGame = {
                 {"invert_camera_y", &g_invert_camera_y, nullptr},
                 {"show_fps", &g_show_fps, nullptr},
                 {"frame_rate", nullptr, &g_frame_rate},
+                {"language", nullptr, &g_language},
                 {"aspect_ratio", nullptr, &g_aspect_ratio}},  // game settings kept in the settings file
     .load = nullptr,                        // reads more from the settings file's toml::table
     .save = nullptr,                        // writes more into it

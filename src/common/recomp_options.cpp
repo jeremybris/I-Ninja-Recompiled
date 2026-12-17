@@ -1,7 +1,10 @@
 // The Recomp options both menus show: the port's flags, the resolution and the frame rate.
 #include "core/host.h"
 
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
+#include <string>
 #include <vector>
 
 #include "app/app.h"
@@ -14,6 +17,7 @@ bool g_invert_camera_y = false;
 bool g_show_fps = false;
 uint32_t g_frame_rate = 60;
 uint32_t g_aspect_ratio = 0;
+uint32_t g_language = kLanguageUnset;
 
 namespace recomp_opt {
 namespace {
@@ -32,7 +36,32 @@ const Toggle kToggles[] = {
 };
 constexpr int kToggleCount = int(sizeof(kToggles) / sizeof(kToggles[0]));
 constexpr int kResolution = kToggleCount, kAspect = kToggleCount + 1, kFrameRate = kToggleCount + 2;
-constexpr int kAntiAlias = kToggleCount + 3, kAniso = kToggleCount + 4;
+constexpr int kAntiAlias = kToggleCount + 3, kAniso = kToggleCount + 4, kLanguage = kToggleCount + 5;
+
+// The ten languages with the most speakers. The console had a language setting that a game read when it started;
+// console is that setting's value for the language, 0 where the console had none, and the game is started with it.
+// The USA disc has English text alone (docs/EDITING.md, Language), so for now every other choice is a placeholder
+// that plays in English.
+struct Language {
+    const char* name;
+    const char* tag;   // how a system's language tag starts
+    uint32_t console;
+};
+const Language kLanguages[] = {{"English", "en", 1}, {"Mandarin Chinese", "zh", 8}, {"Hindi", "hi", 0}, {"Spanish", "es", 5},
+                               {"French", "fr", 4},  {"Arabic", "ar", 0},           {"Bengali", "bn", 0}, {"Portuguese", "pt", 9},
+                               {"Russian", "ru", 0}, {"Urdu", "ur", 0}};
+constexpr uint32_t kLanguageCount = sizeof(kLanguages) / sizeof(kLanguages[0]);
+
+// the language the player's system is set to, English when it is none of the list
+uint32_t SystemLanguage() {
+    std::string tag = app::SystemLanguage();
+    for (uint32_t i = 0; i < kLanguageCount; i++) {
+        const char* own = kLanguages[i].tag;
+        bool starts = tag.size() >= 2 && std::tolower(uint8_t(tag[0])) == own[0] && std::tolower(uint8_t(tag[1])) == own[1];
+        if (starts && (tag.size() == 2 || !std::isalpha(uint8_t(tag[2])))) return i;
+    }
+    return 0;
+}
 
 // supersampling: the game is drawn with that many times the pixels (render_percent each way) and scaled down
 struct Level {
@@ -119,12 +148,13 @@ void Step(const std::vector<T>& list, int dir, T& value, Same same) {
 
 }  // namespace
 
-int Count() { return kToggleCount + 5; }
+int Count() { return kToggleCount + 6; }
 
 const char* Label(int i) {
     if (i < kToggleCount) return kToggles[i].label;
     if (i == kAntiAlias) return "Anti-Aliasing";
     if (i == kAniso) return "Anisotropic Filter";
+    if (i == kLanguage) return "Language";
     return i == kResolution ? "Resolution" : i == kAspect ? "Aspect Ratio" : "Frame Rate";
 }
 
@@ -133,6 +163,7 @@ const char* Help(int i) {
     if (i == kResolution) return "The size the game is drawn at.";
     if (i == kAntiAlias) return "Smooths edges by drawing the game with 2 or 4 times the pixels and scaling it down.";
     if (i == kAniso) return "Keeps textures sharp on surfaces seen at an angle. Off leaves the game's own filtering.";
+    if (i == kLanguage) return "The game's language. This disc has English text only, so the other languages play in English for now.";
     if (i == kAspect) return "The shape of the picture. Auto fills the display; a wider shape shows more to the sides.";
     return "Frames per second. Above 60, in-between frames are drawn from the game's 60 steps a second.";
 }
@@ -149,6 +180,7 @@ const char* Value(int i) {
     }
     if (i == kAntiAlias) return kAntiAliasLevels[LevelOf(kAntiAliasLevels, app::Get().render_percent)].name;
     if (i == kAniso) return kAnisoLevels[LevelOf(kAnisoLevels, app::Get().aniso)].name;
+    if (i == kLanguage) return kLanguages[g_language < kLanguageCount ? g_language : 0].name;
     if (i == kAspect) return kShapes[g_aspect_ratio < kShapeCount ? g_aspect_ratio : 0].name;
     std::snprintf(text[1], sizeof text[1], "%u", FrameRate());
     return text[1];
@@ -160,7 +192,21 @@ uint32_t FrameRate() {
     return rate > most ? most : rate;
 }
 
+// The first start takes the system's language, and keeps it as the choice: later starts leave the choice alone.
+void ChooseLanguage() {
+    if (g_language < kLanguageCount) return;
+    g_language = SystemLanguage();
+    app::Save();
+}
+
 void Apply() {
+    ChooseLanguage();
+    // ININJA_CONSOLE_LANGUAGE=3 starts the game with that console language whatever the choice, to test with
+    static const uint32_t started_with = [] {
+        const char* test = std::getenv("ININJA_CONSOLE_LANGUAGE");
+        return test ? uint32_t(std::atoi(test)) : kLanguages[g_language].console;  // the game reads it once, as it starts
+    }();
+    app::g_console_language = started_with ? started_with : 1;
     // Auto is the shape of what the game is shown on, no narrower than 4:3
     float aspect = kShapes[g_aspect_ratio < kShapeCount ? g_aspect_ratio : 0].aspect;
     if (aspect <= 0) {
@@ -171,6 +217,15 @@ void Apply() {
     app::Get().aspect = aspect;
     uint32_t rate = FrameRate();
     app::Get().fps_cap = rate > 60 ? 60 : rate;  // above 60 the game loop's hook paces the in-between frames
+}
+
+int Choices(int i) { return i == kLanguage ? int(kLanguageCount) : 0; }
+const char* Choice(int, int n) { return kLanguages[n].name; }
+int Chosen(int) { return int(g_language < kLanguageCount ? g_language : 0); }
+void Choose(int i, int n) {
+    if (i != kLanguage || n < 0 || n >= int(kLanguageCount)) return;
+    g_language = uint32_t(n);
+    app::Save();
 }
 
 void Change(int i, int dir) {
@@ -189,6 +244,10 @@ void Change(int i, int dir) {
         app::Get().render_percent = StepLevel(kAntiAliasLevels, app::Get().render_percent, dir);
     } else if (i == kAniso) {
         app::Get().aniso = StepLevel(kAnisoLevels, app::Get().aniso, dir);
+    } else if (i == kLanguage) {
+        int n = int(kLanguageCount), at = int(g_language < kLanguageCount ? g_language : 0);
+        at = dir < 0 ? (at > 0 ? at - 1 : 0) : dir > 0 ? (at < n - 1 ? at + 1 : n - 1) : (at + 1) % n;
+        g_language = uint32_t(at);
     } else if (i == kAspect) {
         int n = int(kShapeCount), at = int(g_aspect_ratio < kShapeCount ? g_aspect_ratio : 0);
         at = dir < 0 ? (at > 0 ? at - 1 : 0) : dir > 0 ? (at < n - 1 ? at + 1 : n - 1) : (at + 1) % n;

@@ -50,6 +50,10 @@ Two ways, both in `src/game`:
   and in a `.cpp` file `void HfrSteps(X86Context& ctx, uint8_t* base)`. `ctx` holds the registers, `base + address`
   is the game's memory. `kernel::CallGuest(ctx, address, {args})` calls a game function.
 
+## Language
+
+The Recomp menu's Language row lists the ten most spoken languages (`kLanguages` in `src/common/recomp_options.cpp`). The first start sets it from the system's language (`app::SystemLanguage`) and saves it as `language` in `settings.toml`; after that only the player changes it. The game is started with the console language setting of the choice (`app::g_console_language`, what `ExQueryNonVolatileSetting` answers), as a console would. The USA disc has English text alone, so every choice plays in English: the others are placeholders until there is text for them. A translation would fill the language's text slots and set the number at `0x151920`.
+
 ## Adding an option
 
 Add a row to the tables in `src/common/recomp_options.cpp` and, if it has to be saved, a key in
@@ -68,6 +72,7 @@ Addresses are in `default.xbe` (USA), as loaded.
 | `0x1192C4`, `0x110018` | The floats 0.75 and 4/3 that the HUD is scaled by in widescreen. `0x1192C4` is also read by code that is not about the screen (`0x13A65`, `0x2E1FF`, `0x2E93B`). |
 | `0x2F940` | Places a line of text in its box. In widescreen it moves right-aligned and centred text by 0.25 and 0.125 of the box width (`0x10FECC`, `0x10FEC8`, floats other code reads too), to make up for the 0.75. |
 | `0x111588` | 0.83, the field of view factor for widescreen. |
+| `0x151920` | The language number every text is picked by: a localized string object has one text pointer per language from `+4`. Set by the script native `0x3D850`; the config reader `0x317F0` (`cdgame.txt`, `LANGUAGE`) fills a field nothing reads. On the USA disc 0 and 1 are English, 2 to 4 are English stubs marked `()`, 5 to 10 are empty, and the console's language setting changes nothing. |
 | `0x645C0` | Flushes the renderer's queue. Lists at renderer `+0x77C` and `+0x44734`, matrix pool at `+0xC770`. |
 | `0x62A70` | Draws the queued text. Queue: next pointer `0x144638`, count `0x142630`; fonts listed from `0x14463C`. |
 | `0x134D0`, `0xE2147` | The movie player's open, and `XMVDecoder_GetNextFrame`. |

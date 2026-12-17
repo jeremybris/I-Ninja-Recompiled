@@ -40,6 +40,7 @@ Supports Xbox, PlayStation and Switch controllers, with hot plugging and rumble.
 ### General
 - **Skip Intro Videos**
 - **Show Frame Rate**
+- **Language** - the ten most spoken languages, set from your system's language on the first start. The USA disc has English text only, so for now the others are placeholders that play in English.
 
 ### Saves from Other Versions
 - Saved games of the PlayStation 2 version (Action Replay Max `.max`, or the bare `BASLUS-20705` file) and of the GameCube version (`.gcs`, `.gci`, `.sav`) are converted at start. Put the file in the `Import` folder inside the saved games folder (`Save Data\Import` when installed, `hdd\Import` when unzipped) and start the game: each saved game goes to the first empty place in Load Game.

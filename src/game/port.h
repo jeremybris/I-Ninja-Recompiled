@@ -8,6 +8,8 @@ extern bool g_invert_camera_x;    // right stick left/right reversed
 extern bool g_invert_camera_y;    // right stick up/down reversed
 extern bool g_show_fps;           // frame rate in the top left corner
 extern uint32_t g_aspect_ratio;   // 0 the display's own shape, then 4:3, 16:10, 16:9, 21:9, 32:9
+constexpr uint32_t kLanguageUnset = 0xFFFF;
+extern uint32_t g_language;       // which of the Recomp menu's languages; kLanguageUnset until the first start chose
 extern uint32_t g_frame_rate;     // frames per second shown; the game itself always runs 60 steps a second
 
 // the Recomp options, as both menus show them: an On/Off flag or one of a list of values
@@ -22,6 +24,10 @@ const char* Help(int i);
 bool IsToggle(int i);
 bool On(int i);              // a toggle
 const char* Value(int i);    // a value row's current value
+int Choices(int i);          // a row that opens as a list: how many it lists, 0 for the other rows
+const char* Choice(int i, int n);
+int Chosen(int i);
+void Choose(int i, int n);
 void Change(int i, int dir);  // -1 left (On, or the value before), 1 right (Off, or the value after), 0 the A button
 uint32_t FrameRate();        // g_frame_rate as it can be shown: no more than the display's refresh rate with vsync
 void Apply();                // after the settings load

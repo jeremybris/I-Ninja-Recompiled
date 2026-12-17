@@ -262,6 +262,17 @@ Mode Desktop() {
 
 uintptr_t DisplayId() { return g_window ? SDL_GetDisplayForWindow(g_window) : 0; }
 
+std::string SystemLanguage() {
+    // as gettext picks the language of messages; "C" and "POSIX" name none
+    for (const char* name : {"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"}) {
+        const char* value = std::getenv(name);
+        if (!value || !*value) continue;
+        std::string tag(value, std::strcspn(value, ":.@"));  // the first of a list, without its encoding
+        if (tag != "C" && tag != "POSIX") return tag;
+    }
+    return {};
+}
+
 uint32_t RefreshRate() {
     const SDL_DisplayMode* mode = g_window ? SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window)) : nullptr;
     return mode && mode->refresh_rate > 1 ? uint32_t(mode->refresh_rate + 0.5f) : 0;

@@ -257,6 +257,15 @@ bool KeyHeld(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 void Quit() { PostMessageW(g_hwnd, WM_CLOSE, 0, 0); }
 uintptr_t DisplayId() { return uintptr_t(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY)); }
 
+std::string SystemLanguage() {
+    // the language Windows shows its own menus in, which is what the player reads
+    wchar_t names[256] = {};
+    ULONG count = 0, size = ULONG(std::size(names));
+    if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, names, &size) && names[0]) return Utf8(names);
+    wchar_t locale[LOCALE_NAME_MAX_LENGTH] = {};
+    return GetUserDefaultLocaleName(locale, int(std::size(locale))) ? Utf8(locale) : std::string();
+}
+
 uint32_t RefreshRate() {
     MONITORINFOEXW mi{};
     mi.cbSize = sizeof(mi);
