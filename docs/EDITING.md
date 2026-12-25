@@ -12,6 +12,7 @@ the game's files (`assets/`).
 | `src/game/` | Code that runs inside the game: replaced functions and hooks. It is compiled with the recompiled game code into `ININJA.dll`. |
 | `src/game/hooks.cpp` | Replaced functions (disc check, sound stubs, intro video skip). |
 | `src/game/options_rows.cpp` | The Recomp rows in the game's own Options screen. |
+| `src/game/cheats.cpp` | The game's cheats as switches of the Cheats menu. |
 | `src/game/quit.cpp` | Quit Game in the pause menu closes the program instead of going back to the title screen. |
 | `src/game/hfr.cpp` | Frame rates above 60: extra draws with objects and camera blended between two game steps. |
 | `src/game/aspect.cpp` | Aspect ratios: projection, HUD, sprite and text width factors. |
@@ -54,6 +55,24 @@ Two ways, both in `src/game`:
 
 The Recomp menu's Language row lists the ten most spoken languages (`kLanguages` in `src/common/recomp_options.cpp`). The first start sets it from the system's language (`app::SystemLanguage`) and saves it as `language` in `settings.toml`; after that only the player changes it. The game is started with the console language setting of the choice (`app::g_console_language`, what `ExQueryNonVolatileSetting` answers), as a console would. The USA disc has English text alone, so every choice plays in English: the others are placeholders until there is text for them. A translation would fill the language's text slots and set the number at `0x151920`.
 
+## Cheats
+
+The pause menu's script, `PauseMenu_Cheats` (in `09.vol`), holds the button codes and what each cheat does. The cheats that are on are bits of script global `0x45`; a completed code runs one function of the script that switches the bit, sets some of the game's values, plays a sound and shows a message. A code is entered while paused, with the triggers held:
+
+| Cheat | Bit | Code on the Xbox | Message |
+| --- | --- | --- | --- |
+| Infinite Rage | `0x2` | hold L: Y X Y X X X | Infinite Rage! |
+| Infinite Ammo | `0x4` | hold R: Y X Y X X Y X Y | Infinite Ammo! |
+| Infinite Continues | `0x20` | hold L: X X X, hold R: X X X, hold L+R: Y Y Y | Infinite Continues! |
+| Coordinates (a debug display) | `0x40` | hold L: X X X, hold R: X X X, hold L: X X X | Coordinates |
+| Mission Complete | `0x80` | hold R: X X X X, hold L: Y Y, hold R: X X | Mission Complete! |
+| Sword Upgrade | `0x100` | hold L+R: X X X Y Y X X X | Sword Upgrade! |
+| Big Heads | `0x200` | hold R: Y Y Y Y, hold L: Y Y, hold L+R: Y X Y | Ooops was that your head? |
+
+`src/game/cheats.cpp` makes the game follow the rows of the Cheats menu. While the pause menu is up, its script stands between two passes of its loop; a change is handed to it by pointing it at the end of its own code check, with the cheat's bit and message in the variables that check leaves them in, so the script does all of it. With no pause menu the file sets the bit, the values and the message to the heads itself. Complete Mission is the one cheat the file cannot do alone, so it waits for a mission's pause menu. The four cheats that stay on are kept in `settings.toml` (`cheat_...`). The Coordinates cheat has no row.
+
+`ININJA_CHEATS="45:0 60:4"` changes a row (counted from 0) at that second after the start, and `ININJA_CHEATS_LOG=1` writes what the file does to `cheats.log`; `ININJA_MEMDUMP=44` writes the game's memory at that second to `memdump.bin`. The test script takes held buttons too: `ININJA_SCRIPT="43-45.3:r 43.3:y"`.
+
 ## Adding an option
 
 Add a row to the tables in `src/common/recomp_options.cpp` and, if it has to be saved, a key in
@@ -73,6 +92,10 @@ Addresses are in `default.xbe` (USA), as loaded.
 | `0x2F940` | Places a line of text in its box. In widescreen it moves right-aligned and centred text by 0.25 and 0.125 of the box width (`0x10FECC`, `0x10FEC8`, floats other code reads too), to make up for the 0.75. |
 | `0x111588` | 0.83, the field of view factor for widescreen. |
 | `0x151920` | The language number every text is picked by: a localized string object has one text pointer per language from `+4`. Set by the script native `0x3D850`; the config reader `0x317F0` (`cdgame.txt`, `LANGUAGE`) fills a field nothing reads. On the USA disc 0 and 1 are English, 2 to 4 are English stubs marked `()`, 5 to 10 are empty, and the console's language setting changes nothing. |
+| `0x488E0` | The script interpreter. A script object keeps its script at `+0x1A8` (name at `+4` of that, first code at `+0xC`, entry at `+8`), where it runs on from at `+0x1AC`, its call stack at `+0x1B0` and its variables at `+0x1B4`. |
+| `0x151AE4` | The live script objects: 512 of handle and object. |
+| `0x152AE8` | The script globals, 4 bytes each. `0x45` holds the cheats that are on, `0x5D` is not 0 in a hub. |
+| `0x393E0`, `0x39430`, `0x39400` | Script natives that set and get one of the game's values, and set a flag (`0x11` is the sword's level). `0x3B820` sends a message to every object of a script's name. |
 | `0x645C0` | Flushes the renderer's queue. Lists at renderer `+0x77C` and `+0x44734`, matrix pool at `+0xC770`. |
 | `0x62A70` | Draws the queued text. Queue: next pointer `0x144638`, count `0x142630`; fonts listed from `0x14463C`. |
 | `0x134D0`, `0xE2147` | The movie player's open, and `XMVDecoder_GetNextFrame`. |

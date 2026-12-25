@@ -186,6 +186,42 @@
       "defaults": { "show_fps": "false" }
     },
     {
+      "id": "cheat_big_heads", "label": "Big Heads", "group": "Cheats",
+      "help": "Characters have big heads.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_big_heads": "false" } },
+        { "label": "On", "set": { "cheat_big_heads": "true" } }
+      ],
+      "defaults": { "cheat_big_heads": "false" }
+    },
+    {
+      "id": "cheat_infinite_rage", "label": "Infinite Rage", "group": "Cheats",
+      "help": "The rage meter stays full.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_infinite_rage": "false" } },
+        { "label": "On", "set": { "cheat_infinite_rage": "true" } }
+      ],
+      "defaults": { "cheat_infinite_rage": "false" }
+    },
+    {
+      "id": "cheat_infinite_ammo", "label": "Infinite Ammo", "group": "Cheats",
+      "help": "Shurikens and darts do not run out.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_infinite_ammo": "false" } },
+        { "label": "On", "set": { "cheat_infinite_ammo": "true" } }
+      ],
+      "defaults": { "cheat_infinite_ammo": "false" }
+    },
+    {
+      "id": "cheat_infinite_continues", "label": "Infinite Continues", "group": "Cheats",
+      "help": "Continues do not run out.",
+      "choices": [
+        { "label": "Off", "set": { "cheat_infinite_continues": "false" } },
+        { "label": "On", "set": { "cheat_infinite_continues": "true" } }
+      ],
+      "defaults": { "cheat_infinite_continues": "false" }
+    },
+    {
       "id": "renderer", "label": "Renderer", "group": "Advanced", "advanced": true,
       "help": "What the game draws with. Change it only if the picture has problems.",
       "choices": [

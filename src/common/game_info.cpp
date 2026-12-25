@@ -40,9 +40,9 @@ void Keyboard(input::Pad& pad) {
 }
 
 // Test input: ININJA_SCRIPT="22:start 26:a 30:a 34:up" holds each named button for 200 ms at that second
-// after launch, so a run can be driven without anyone at the controller.
+// after launch, so a run can be driven without anyone at the controller. "40-43:r" holds one from second 40 to 43.
 struct Step {
-    double at;
+    double at, until;
     std::string name;
 };
 
@@ -53,11 +53,17 @@ const std::vector<Step>& Script() {
         while (s && *s) {
             char* end = nullptr;
             double at = std::strtod(s, &end);
+            double until = at + 0.2;
+            if (end != s && *end == '-') {
+                const char* from = end + 1;
+                until = std::strtod(from, &end);
+                if (end == from) break;
+            }
             if (end == s || *end != ':') break;
             s = end + 1;
             const char* e = s;
             while (*e && *e != ' ') e++;
-            out.push_back({at, std::string(s, e)});
+            out.push_back({at, until, std::string(s, e)});
             s = *e ? e + 1 : e;
         }
         return out;
@@ -69,7 +75,7 @@ void Scripted(input::Pad& pad) {
     static const auto start = std::chrono::steady_clock::now();
     double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     for (auto& s : Script()) {
-        if (t < s.at || t > s.at + 0.2) continue;
+        if (t < s.at || t > s.until) continue;
         if (s.name == "start") pad.buttons |= kStart;
         else if (s.name == "back") pad.buttons |= kBack;
         else if (s.name == "up") pad.buttons |= kUp;
@@ -80,7 +86,12 @@ void Scripted(input::Pad& pad) {
         else if (s.name == "b") pad.analog[kB] = 0xFF;
         else if (s.name == "x") pad.analog[kX] = 0xFF;
         else if (s.name == "y") pad.analog[kY] = 0xFF;
+        else if (s.name == "l") pad.analog[kLeftTrigger] = 0xFF;
+        else if (s.name == "r") pad.analog[kRightTrigger] = 0xFF;
         else if (s.name == "fwd") pad.ly = 32767;
+        else if (s.name == "sback") pad.ly = -32767;
+        else if (s.name == "sleft") pad.lx = -32767;
+        else if (s.name == "sright") pad.lx = 32767;
     }
 }
 
@@ -118,7 +129,11 @@ const app::GameInfo app::kGame = {
                 {"show_fps", &g_show_fps, nullptr},
                 {"frame_rate", nullptr, &g_frame_rate},
                 {"language", nullptr, &g_language},
-                {"aspect_ratio", nullptr, &g_aspect_ratio}},  // game settings kept in the settings file
+                {"aspect_ratio", nullptr, &g_aspect_ratio},
+                {"cheat_big_heads", &g_cheat_big_heads, nullptr},
+                {"cheat_infinite_rage", &g_cheat_infinite_rage, nullptr},
+                {"cheat_infinite_ammo", &g_cheat_infinite_ammo, nullptr},
+                {"cheat_infinite_continues", &g_cheat_infinite_continues, nullptr}},  // game settings kept in the settings file
     .load = nullptr,                        // reads more from the settings file's toml::table
     .save = nullptr,                        // writes more into it
     .init = [] { recomp_opt::Apply(); },                     // after the settings load, before the window and boot

@@ -10,6 +10,7 @@ extern bool g_show_fps;           // frame rate in the top left corner
 extern uint32_t g_aspect_ratio;   // 0 the display's own shape, then 4:3, 16:10, 16:9, 21:9, 32:9
 constexpr uint32_t kLanguageUnset = 0xFFFF;
 extern uint32_t g_language;       // which of the Recomp menu's languages; kLanguageUnset until the first start chose
+extern bool g_cheat_big_heads, g_cheat_infinite_rage, g_cheat_infinite_ammo, g_cheat_infinite_continues;  // cheats.cpp
 extern uint32_t g_frame_rate;     // frames per second shown; the game itself always runs 60 steps a second
 
 // the Recomp options, as both menus show them: an On/Off flag or one of a list of values
@@ -18,7 +19,11 @@ void ImportSaves(const wchar_t* hdd);
 
 namespace recomp_opt {
 
-int Count();
+int Count();                  // the rows there are, of both pages
+int Rows(int page);           // a page's rows: 0 the options, 1 the cheats
+int Row(int page, int n);     // its row at that place
+const char* Title(int page);
+int Opens(int i);             // the page a row opens with the A button, -1 for the other rows
 const char* Label(int i);
 const char* Help(int i);
 bool IsToggle(int i);
@@ -34,6 +39,17 @@ void Apply();                // after the settings load
 
 }  // namespace recomp_opt
 
+// the game's cheats, as rows of the Cheats menu (cheats.cpp)
+namespace cheats {
+
+int Count();
+const char* Label(int i);
+const char* Help(int i);
+bool On(int i);                // one that is done once is On while it waits to be done
+void Change(int i, int dir);  // as recomp_opt::Change
+
+}  // namespace cheats
+
 namespace recomp_menu {
 
 // the controller as polled, before the game sees it; true while the menu is open and the game must get nothing
@@ -43,6 +59,8 @@ void Draw(double fps, bool window_focused);  // each frame inside the ImGui fram
 }  // namespace recomp_menu
 
 void AspectFrame(uint8_t* base);  // once a pass of the main loop: the game's widescreen mode and constants
+void CheatsFrame(uint8_t* base);  // once a pass of the main loop: the cheats are looked at in it
+bool RecompRowsShown();           // the game's Options screen is up
 
 // the Recomp rows in the Options screen of the game take the pad while the selection is on them
 void RecompRowsPad(uint16_t& buttons, uint8_t& a_button, int16_t& lx, int16_t& ly);

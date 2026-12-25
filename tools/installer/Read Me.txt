@@ -26,9 +26,16 @@ Controls
 
 Options added by the port
   In the game's Options screen (title screen or pause menu), move down past Reset Options to the Recomp group:
-  Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, HDR, Resolution, Aspect Ratio, Frame Rate,
+  Cheats, Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, HDR, Resolution, Aspect Ratio, Frame Rate,
   Anti-Aliasing, Anisotropic Filter, Language. Left and right change a row; the list scrolls.
   The same options are in an overlay: F1 on the keyboard, or Back + Start on the controller.
+
+Cheats
+  The first row of the Recomp group, Cheats, opens the game's cheats as On/Off switches, so no button codes
+  are needed: Big Heads, Infinite Rage, Infinite Ammo, Infinite Continues, Sword Upgrade, Complete Mission.
+  All are off until you turn them on. The first four stay on until you turn them off. Sword Upgrade and
+  Complete Mission happen once and go back to Off; Complete Mission happens in the pause menu of a normal
+  mission, and waits until you are there. The button codes still work in the pause menu.
 
 Saves from the PlayStation 2 and GameCube versions
   Put the save file in the Import folder inside the saved games folder (Save Data\Import when installed,

@@ -12,6 +12,7 @@
 
 void RecompRowsNative(X86Context& ctx, uint8_t* base, uint32_t strat, uint32_t args);
 void QuitNative(X86Context& ctx, uint8_t* base, uint32_t args);
+void CheatsNative(X86Context& ctx, uint8_t* base, uint32_t object);
 
 namespace {
 
@@ -30,6 +31,7 @@ bool Printable(const uint8_t* base, uint32_t p, std::string& out) {
 void Trace(X86Context& ctx, uint8_t* base, uint32_t strat, uint32_t args, char site) {
     RecompRowsNative(ctx, base, strat, args);
     QuitNative(ctx, base, args);
+    CheatsNative(ctx, base, strat);
     static const bool on = std::getenv("ININJA_ASL_TRACE") != nullptr;
     if (!on) return;
     static FILE* f = std::fopen("asl_trace.log", "w");

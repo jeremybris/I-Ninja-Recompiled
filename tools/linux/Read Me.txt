@@ -22,8 +22,15 @@ Controls
 
 Options added by the port
   In the game's Options screen (title screen or pause menu), move down past Reset Options to the Recomp group:
-  Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, Resolution, Aspect Ratio, Frame Rate, Anti-Aliasing,
+  Cheats, Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, Resolution, Aspect Ratio, Frame Rate, Anti-Aliasing,
   Anisotropic Filter, Language. Left and right change a row; the list scrolls. F1, or Back + Start, opens the same list.
+
+Cheats
+  The first row of the Recomp group, Cheats, opens the game's cheats as On/Off switches, so no button codes
+  are needed: Big Heads, Infinite Rage, Infinite Ammo, Infinite Continues, Sword Upgrade, Complete Mission.
+  All are off until you turn them on. The first four stay on until you turn them off. Sword Upgrade and
+  Complete Mission happen once and go back to Off; Complete Mission happens in the pause menu of a normal
+  mission, and waits until you are there. The button codes still work in the pause menu.
 
 Not in the Linux version
   HDR, the Direct3D renderers (it draws with Vulkan) and system link play.

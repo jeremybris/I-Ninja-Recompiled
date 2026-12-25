@@ -22,7 +22,8 @@ std::atomic<bool> g_open{false};
 std::atomic<bool> g_swallow{false};   // closed with a button still down: the game gets nothing until it is up
 std::atomic<uint32_t> g_pad_keys{0};  // the controller's menu keys as last polled
 uint32_t g_held = 0;
-int g_selected = 0;
+int g_page = 0;    // 0 the options, 1 the cheats
+int g_selected = 0;  // the place in the page of the selected row
 int g_first = 0;   // the first row shown: the list scrolls
 int g_drop = -1;   // the entry lit in the selected row's open list, -1 while it is closed
 constexpr int kRowsShown = 6;
@@ -97,44 +98,61 @@ void Draw(double fps, bool window_focused) {
     if (pressed & kToggle) {
         if (g_open) Close();
         else {
-            g_selected = g_first = 0;
+            g_page = g_selected = g_first = 0;
             g_drop = -1;
             g_open = true;
         }
         return;
     }
     if (!g_open) return;
-    const int count = recomp_opt::Count();
-    const int choices = recomp_opt::Choices(g_selected);
+    int count = recomp_opt::Rows(g_page);
+    int row = recomp_opt::Row(g_page, g_selected);
+    int choices = recomp_opt::Choices(row);
+    auto open = [&](int page) {
+        g_page = page;
+        g_selected = g_first = 0;
+        count = recomp_opt::Rows(page);
+        row = recomp_opt::Row(page, 0);
+        choices = recomp_opt::Choices(row);
+    };
     if (g_drop >= 0) {
         // the open list: up and down move in it, A takes the entry, B leaves the choice as it was
         if (pressed & kUp) g_drop = (g_drop + choices - 1) % choices;
         if (pressed & kDown) g_drop = (g_drop + 1) % choices;
-        if (pressed & kAccept) recomp_opt::Choose(g_selected, g_drop);
+        if (pressed & kAccept) recomp_opt::Choose(row, g_drop);
         if (pressed & (kAccept | kClose)) g_drop = -1;
+    } else if ((pressed & kClose) && g_page) {
+        open(0);  // from the cheats back to the options
     } else if (pressed & kClose) {
         Close();
         return;
     } else {
         if (pressed & kUp) g_selected = (g_selected + count - 1) % count;
         if (pressed & kDown) g_selected = (g_selected + 1) % count;
-        if (choices && (pressed & kAccept)) g_drop = recomp_opt::Chosen(g_selected);
+        row = recomp_opt::Row(g_page, g_selected);
+        choices = recomp_opt::Choices(row);
+        if (recomp_opt::Opens(row) >= 0) {
+            if (pressed & kAccept) open(recomp_opt::Opens(row));
+        } else if (choices && (pressed & kAccept)) g_drop = recomp_opt::Chosen(row);
         else if (pressed & (kAccept | kLeft | kRight))
-            recomp_opt::Change(g_selected, (pressed & kLeft) ? -1 : (pressed & kRight) ? 1 : 0);
+            recomp_opt::Change(row, (pressed & kLeft) ? -1 : (pressed & kRight) ? 1 : 0);
     }
     if (g_selected < g_first) g_first = g_selected;
     if (g_selected >= g_first + kRowsShown) g_first = g_selected - kRowsShown + 1;
 
     dl->AddRectFilled(ImVec2(0, 0), ImVec2(w, h), IM_COL32(0, 0, 0, 170));
-    text(w * 0.5f, h * 0.12f, 30, kWhite, "Recomp Options", 1);
+    text(w * 0.5f, h * 0.12f, 30, kWhite, g_page ? "Cheats" : "Recomp Options", 1);
     dl->AddLine(ImVec2(0, h * 0.225f), ImVec2(w, h * 0.225f), IM_COL32(255, 255, 255, 120), scale);
-    float y = h * 0.27f, row = h * 0.075f;
-    for (int i = g_first; i < count && i < g_first + kRowsShown; i++, y += row) {
-        bool selected = i == g_selected;
+    float y = h * 0.27f, step = h * 0.075f;
+    for (int n = g_first; n < count && n < g_first + kRowsShown; n++, y += step) {
+        bool selected = n == g_selected;
+        int i = recomp_opt::Row(g_page, n);
         if (selected)
-            dl->AddRectFilled(ImVec2(w * 0.06f, y - row * 0.15f), ImVec2(w * 0.94f, y + row * 0.65f), IM_COL32(255, 255, 255, 36));
+            dl->AddRectFilled(ImVec2(w * 0.06f, y - step * 0.15f), ImVec2(w * 0.94f, y + step * 0.65f), IM_COL32(255, 255, 255, 36));
         text(w * 0.09f, y, 20, selected ? kWhite : kDim, recomp_opt::Label(i));
-        if (recomp_opt::IsToggle(i)) {
+        if (recomp_opt::Opens(i) >= 0) {
+            text(w * 0.91f, y, 20, selected ? kWhite : kDim, ">", 2);  // it opens a page
+        } else if (recomp_opt::IsToggle(i)) {
             bool on = recomp_opt::On(i);
             text(w * 0.68f, y, 20, on ? kWhite : kOff, "On");
             text(w * 0.80f, y, 20, on ? kOff : kWhite, "Off");
@@ -146,21 +164,22 @@ void Draw(double fps, bool window_focused) {
     // more rows above or below
     if (g_first > 0) text(w * 0.5f, h * 0.232f, 13, kDim, "^", 1);
     if (g_first + kRowsShown < count) text(w * 0.5f, h * 0.715f, 13, kDim, "v", 1);
-    text(w * 0.09f, h * 0.75f, 15, kDim, recomp_opt::Help(g_selected));
+    text(w * 0.09f, h * 0.75f, 15, kDim, recomp_opt::Help(row));
     dl->AddLine(ImVec2(0, h * 0.84f), ImVec2(w, h * 0.84f), IM_COL32(255, 255, 255, 120), scale);
-    text(w * 0.07f, h * 0.87f, 15, kWhite, "D-pad / arrows: select    A / Enter: change");
-    text(w * 0.93f, h * 0.87f, 15, kWhite, g_drop >= 0 ? "B / Esc: back" : "B / Esc: close", 2);
+    text(w * 0.07f, h * 0.87f, 15, kWhite,
+         recomp_opt::Opens(row) >= 0 ? "D-pad / arrows: select    A / Enter: open" : "D-pad / arrows: select    A / Enter: change");
+    text(w * 0.93f, h * 0.87f, 15, kWhite, g_drop >= 0 || g_page ? "B / Esc: back" : "B / Esc: close", 2);
     if (g_drop < 0) return;
 
     // the selected row's list, over the rows
     const float line = h * 0.058f, top = (h - line * choices) * 0.5f, left = w * 0.60f, right = w * 0.94f;
     dl->AddRectFilled(ImVec2(left, top - line * 0.3f), ImVec2(right, top + line * (choices + 0.3f)), IM_COL32(16, 18, 22, 255));
     dl->AddRect(ImVec2(left, top - line * 0.3f), ImVec2(right, top + line * (choices + 0.3f)), IM_COL32(255, 255, 255, 120), 0, 0, scale);
-    const int chosen = recomp_opt::Chosen(g_selected);
+    const int chosen = recomp_opt::Chosen(row);
     for (int n = 0; n < choices; n++) {
         float ly = top + line * n;
         if (n == g_drop) dl->AddRectFilled(ImVec2(left, ly), ImVec2(right, ly + line), IM_COL32(255, 255, 255, 48));
-        text(left + w * 0.04f, ly + line * 0.18f, 18, n == g_drop ? kWhite : kDim, recomp_opt::Choice(g_selected, n));
+        text(left + w * 0.04f, ly + line * 0.18f, 18, n == g_drop ? kWhite : kDim, recomp_opt::Choice(row, n));
         if (n == chosen) text(left + w * 0.012f, ly + line * 0.18f, 18, kWhite, "*");
     }
 }

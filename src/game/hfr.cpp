@@ -170,6 +170,7 @@ void Text(uint8_t* base, TextQueue& q, bool save) {
 // the main loop has the number of steps since its last pass in eax: above 60 it is always one
 void HfrSteps(X86Context& ctx, uint8_t* base) {
     AspectFrame(base);
+    CheatsFrame(base);
     if (recomp_opt::FrameRate() > 60) ctx.eax = 1;
 }
 

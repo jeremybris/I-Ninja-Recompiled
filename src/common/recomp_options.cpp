@@ -1,4 +1,5 @@
-// The Recomp options both menus show: the port's flags, the resolution and the frame rate.
+// The Recomp options both menus show: the port's flags, the resolution and the frame rate, and on a page of
+// their own the game's cheats.
 #include "core/host.h"
 
 #include <cctype>
@@ -37,6 +38,10 @@ const Toggle kToggles[] = {
 constexpr int kToggleCount = int(sizeof(kToggles) / sizeof(kToggles[0]));
 constexpr int kResolution = kToggleCount, kAspect = kToggleCount + 1, kFrameRate = kToggleCount + 2;
 constexpr int kAntiAlias = kToggleCount + 3, kAniso = kToggleCount + 4, kLanguage = kToggleCount + 5;
+// the row that opens the Cheats page, that page's rows, one a cheat, and its row back
+constexpr int kCheats = kToggleCount + 6, kFirstCheat = kCheats + 1;
+int Back() { return kFirstCheat + cheats::Count(); }
+bool IsCheat(int i) { return i >= kFirstCheat && i < Back(); }
 
 // The ten languages with the most speakers. The console had a language setting that a game read when it started;
 // console is that setting's value for the language, 0 where the console had none, and the game is started with it.
@@ -148,10 +153,21 @@ void Step(const std::vector<T>& list, int dir, T& value, Same same) {
 
 }  // namespace
 
-int Count() { return kToggleCount + 6; }
+int Count() { return Back() + 1; }
+
+int Rows(int page) { return page == 1 ? cheats::Count() + 1 : kCheats + 1; }
+int Row(int page, int n) {
+    if (page == 1) return kFirstCheat + n;  // the cheats, then Back
+    return n == 0 ? kCheats : n - 1;        // Cheats first, then the options
+}
+const char* Title(int page) { return page == 1 ? "Cheats" : "Recomp"; }
+int Opens(int i) { return i == kCheats ? 1 : i == Back() ? 0 : -1; }
 
 const char* Label(int i) {
     if (i < kToggleCount) return kToggles[i].label;
+    if (i == kCheats) return "Cheats";
+    if (IsCheat(i)) return cheats::Label(i - kFirstCheat);
+    if (i == Back()) return "Back";
     if (i == kAntiAlias) return "Anti-Aliasing";
     if (i == kAniso) return "Anisotropic Filter";
     if (i == kLanguage) return "Language";
@@ -160,6 +176,9 @@ const char* Label(int i) {
 
 const char* Help(int i) {
     if (i < kToggleCount) return kToggles[i].help;
+    if (i == kCheats) return "The game's cheats as switches, with no button codes to enter. All are off until you turn them on.";
+    if (IsCheat(i)) return cheats::Help(i - kFirstCheat);
+    if (i == Back()) return "Back to the Recomp options.";
     if (i == kResolution) return "The size the game is drawn at.";
     if (i == kAntiAlias) return "Smooths edges by drawing the game with 2 or 4 times the pixels and scaling it down.";
     if (i == kAniso) return "Keeps textures sharp on surfaces seen at an angle. Off leaves the game's own filtering.";
@@ -168,11 +187,12 @@ const char* Help(int i) {
     return "Frames per second. Above 60, in-between frames are drawn from the game's 60 steps a second.";
 }
 
-bool IsToggle(int i) { return i < kToggleCount; }
-bool On(int i) { return *kToggles[i].flag; }
+bool IsToggle(int i) { return i < kToggleCount || IsCheat(i); }
+bool On(int i) { return IsCheat(i) ? cheats::On(i - kFirstCheat) : *kToggles[i].flag; }
 
 const char* Value(int i) {
     static char text[2][32];
+    if (Opens(i) >= 0) return "";
     if (i == kResolution) {
         app::Mode out = app::Output();
         std::snprintf(text[0], sizeof text[0], "%u x %u", out.width, out.height);
@@ -229,7 +249,10 @@ void Choose(int i, int n) {
 }
 
 void Change(int i, int dir) {
-    if (i < kToggleCount) {
+    if (Opens(i) >= 0) return;  // the menus open its page
+    if (IsCheat(i)) {
+        cheats::Change(i - kFirstCheat, dir);
+    } else if (i < kToggleCount) {
         bool& flag = *kToggles[i].flag;
         flag = dir < 0 ? true : dir > 0 ? false : !flag;  // On is the left column, as in the game
     } else if (i == kResolution) {
