@@ -3,7 +3,7 @@
 #                                                   (what RecompLauncher installs; also for unzip and play)
 #   I-Ninja Installer.exe                           the installer program with that folder appended as a zip
 # Run by make_installer.cmd, which sets up the compiler. Neither holds game code or game files.
-VERSION = '1.4.0'
+VERSION = '1.4.1'
 import glob
 import os
 import shutil
@@ -47,7 +47,7 @@ for name in ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'):
     shutil.copy2(os.path.join(runtime, name), stage)
 shutil.copytree(os.path.join(out, 'compiler'), os.path.join(stage, 'compiler'),
                 ignore=lambda folder, names: ['work'] if os.path.samefile(folder, os.path.join(out, 'compiler')) else [])
-for name in ('msvcp140.dll', 'vcruntime140.dll'):
+for name in ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'):
     shutil.copy2(os.path.join(runtime, name), os.path.join(stage, 'compiler'))
 sdk = open(os.path.join(out, 'sdk_dir.txt')).read().strip()
 shutil.copy2(os.path.join(sdk, 'THIRD_PARTY.txt'), stage)
