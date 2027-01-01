@@ -71,7 +71,7 @@ The pause menu's script, `PauseMenu_Cheats` (in `09.vol`), holds the button code
 
 `src/game/cheats.cpp` makes the game follow the rows of the Cheats menu. While the pause menu is up, its script stands between two passes of its loop; a change is handed to it by pointing it at the end of its own code check, with the cheat's bit and message in the variables that check leaves them in, so the script does all of it. With no pause menu the file sets the bit, the values and the message to the heads itself. Complete Mission is the one cheat the file cannot do alone, so it waits for a mission's pause menu. The four cheats that stay on are kept in `settings.toml` (`cheat_...`). The Coordinates cheat has no row.
 
-`ININJA_CHEATS="45:0 60:4"` changes a row (counted from 0) at that second after the start, and `ININJA_CHEATS_LOG=1` writes what the file does to `cheats.log`; `ININJA_MEMDUMP=44` writes the game's memory at that second to `memdump.bin`. The test script takes held buttons too: `ININJA_SCRIPT="43-45.3:r 43.3:y"`.
+`ININJA_CHEATS="45:0 60:4"` changes a row (counted from 0) at that second after the start, and `ININJA_CHEATS_LOG=1` writes what the file does to `cheats.log`; `ININJA_MEMDUMP="32,36"` writes the game's memory at those seconds to `memdump0.bin`, `memdump1.bin`. The test script takes held buttons too: `ININJA_SCRIPT="43-45.3:r 43.3:y"`; its names are the buttons, `l` and `r` for the triggers, `white` and `black`, `fwd` `sback` `sleft` `sright` for the left stick and `rup` `rdown` `rleft` `rright` for the right one.
 
 ## Adding an option
 
@@ -94,7 +94,8 @@ Addresses are in `default.xbe` (USA), as loaded.
 | `0x151920` | The language number every text is picked by: a localized string object has one text pointer per language from `+4`. Set by the script native `0x3D850`; the config reader `0x317F0` (`cdgame.txt`, `LANGUAGE`) fills a field nothing reads. On the USA disc 0 and 1 are English, 2 to 4 are English stubs marked `()`, 5 to 10 are empty, and the console's language setting changes nothing. |
 | `0x488E0` | The script interpreter. A script object keeps its script at `+0x1A8` (name at `+4` of that, first code at `+0xC`, entry at `+8`), where it runs on from at `+0x1AC`, its call stack at `+0x1B0` and its variables at `+0x1B4`. |
 | `0x151AE4` | The live script objects: 512 of handle and object. |
-| `0x152AE8` | The script globals, 4 bytes each. `0x45` holds the cheats that are on, `0x5D` is not 0 in a hub. |
+| `0x152AE8` | The script globals, 4 bytes each. `0x45` holds the cheats that are on, `0x5D` is not 0 in a hub, `0x21` is the buttons held. |
+| `Camera` variable `0x55` | `0x100` while the first person view is up, 0 in the normal view. `cheats.cpp` reads it for the first person invert switches. |
 | `0x393E0`, `0x39430`, `0x39400` | Script natives that set and get one of the game's values, and set a flag (`0x11` is the sword's level). `0x3B820` sends a message to every object of a script's name. |
 | `0x645C0` | Flushes the renderer's queue. Lists at renderer `+0x77C` and `+0x44734`, matrix pool at `+0xC770`. |
 | `0x62A70` | Draws the queued text. Queue: next pointer `0x144638`, count `0x142630`; fonts listed from `0x14463C`. |

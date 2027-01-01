@@ -4,8 +4,10 @@
 #include <cstdint>
 
 extern bool g_skip_intro_videos;  // the boot logo movies (dolby.xmv, logo.xmv) are not played
-extern bool g_invert_camera_x;    // right stick left/right reversed
-extern bool g_invert_camera_y;    // right stick up/down reversed
+extern bool g_invert_camera_x;    // right stick left/right reversed in the third person view
+extern bool g_invert_camera_y;    // right stick up/down reversed in the third person view
+extern bool g_invert_first_person_x, g_invert_first_person_y;  // the same in the first person view (left trigger)
+bool FirstPerson();               // the first person view is up (hfr.cpp)
 extern bool g_show_fps;           // frame rate in the top left corner
 extern uint32_t g_aspect_ratio;   // 0 the display's own shape, then 4:3, 16:10, 16:9, 21:9, 32:9
 constexpr uint32_t kLanguageUnset = 0xFFFF;

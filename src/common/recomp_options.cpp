@@ -15,6 +15,8 @@
 bool g_skip_intro_videos = true;
 bool g_invert_camera_x = false;
 bool g_invert_camera_y = false;
+bool g_invert_first_person_x = false;
+bool g_invert_first_person_y = false;
 bool g_show_fps = false;
 uint32_t g_frame_rate = 60;
 uint32_t g_aspect_ratio = 0;
@@ -29,8 +31,10 @@ struct Toggle {
     bool* flag;
 };
 const Toggle kToggles[] = {
-    {"Invert Camera X", "Reverses left and right on the right stick.", &g_invert_camera_x},
-    {"Invert Camera Y", "Reverses up and down on the right stick.", &g_invert_camera_y},
+    {"Invert X 3rd Person", "Reverses left and right on the right stick in the normal view.", &g_invert_camera_x},
+    {"Invert Y 3rd Person", "Reverses up and down on the right stick in the normal view.", &g_invert_camera_y},
+    {"Invert X 1st Person", "Reverses left and right on the right stick in the first person view.", &g_invert_first_person_x},
+    {"Invert Y 1st Person", "Reverses up and down on the right stick in the first person view.", &g_invert_first_person_y},
     {"Skip Intro Videos", "Skips the logo movies when the game starts.", &g_skip_intro_videos},
     {"Show Frame Rate", "Shows the frame rate in the top left corner.", &g_show_fps},
     {"HDR", "HDR output with brighter highlights. Needs HDR switched on in Windows and the Direct3D 12 renderer.", &app::Get().hdr},

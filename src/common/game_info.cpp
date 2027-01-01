@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include <toml++/toml.hpp>
+
 
 namespace {
 
@@ -89,6 +91,12 @@ void Scripted(input::Pad& pad) {
         else if (s.name == "l") pad.analog[kLeftTrigger] = 0xFF;
         else if (s.name == "r") pad.analog[kRightTrigger] = 0xFF;
         else if (s.name == "fwd") pad.ly = 32767;
+        else if (s.name == "white") pad.analog[kWhite] = 0xFF;
+        else if (s.name == "black") pad.analog[kBlack] = 0xFF;
+        else if (s.name == "rup") pad.ry = 32767;
+        else if (s.name == "rdown") pad.ry = -32767;
+        else if (s.name == "rleft") pad.rx = -32767;
+        else if (s.name == "rright") pad.rx = 32767;
         else if (s.name == "sback") pad.ly = -32767;
         else if (s.name == "sleft") pad.lx = -32767;
         else if (s.name == "sright") pad.lx = 32767;
@@ -107,8 +115,17 @@ void PadHook(int port, input::Pad& pad) {
     }
     Keyboard(pad);
     RecompRowsPad(pad.buttons, pad.analog[kA], pad.lx, pad.ly);
-    if (g_invert_camera_x) pad.rx = int16_t(-1 - pad.rx);
-    if (g_invert_camera_y) pad.ry = int16_t(-1 - pad.ry);
+    const bool first = FirstPerson();
+    if (first ? g_invert_first_person_x : g_invert_camera_x) pad.rx = int16_t(-1 - pad.rx);
+    if (first ? g_invert_first_person_y : g_invert_camera_y) pad.ry = int16_t(-1 - pad.ry);
+}
+
+// A settings file from before the first person view had its own switches: they start as the camera's were,
+// which is what that version did in both views.
+void LoadMore(const void* table) {
+    const toml::table& t = *static_cast<const toml::table*>(table);
+    if (!t.contains("invert_first_person_x")) g_invert_first_person_x = g_invert_camera_x;
+    if (!t.contains("invert_first_person_y")) g_invert_first_person_y = g_invert_camera_y;
 }
 
 }  // namespace
@@ -126,6 +143,8 @@ const app::GameInfo app::kGame = {
     .options = {{"skip_intro_videos", &g_skip_intro_videos, nullptr},
                 {"invert_camera_x", &g_invert_camera_x, nullptr},
                 {"invert_camera_y", &g_invert_camera_y, nullptr},
+                {"invert_first_person_x", &g_invert_first_person_x, nullptr},
+                {"invert_first_person_y", &g_invert_first_person_y, nullptr},
                 {"show_fps", &g_show_fps, nullptr},
                 {"frame_rate", nullptr, &g_frame_rate},
                 {"language", nullptr, &g_language},
@@ -134,7 +153,7 @@ const app::GameInfo app::kGame = {
                 {"cheat_infinite_rage", &g_cheat_infinite_rage, nullptr},
                 {"cheat_infinite_ammo", &g_cheat_infinite_ammo, nullptr},
                 {"cheat_infinite_continues", &g_cheat_infinite_continues, nullptr}},  // game settings kept in the settings file
-    .load = nullptr,                        // reads more from the settings file's toml::table
+    .load = LoadMore,                       // reads more from the settings file's toml::table
     .save = nullptr,                        // writes more into it
     .init = [] { recomp_opt::Apply(); },                     // after the settings load, before the window and boot
     .loaded = nullptr,                      // image in memory, before its entry point runs

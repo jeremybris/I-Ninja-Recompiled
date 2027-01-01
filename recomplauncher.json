@@ -135,7 +135,7 @@
       "defaults": { "anisotropic_filtering": "0" }
     },
     {
-      "id": "invert_x", "label": "Invert Camera X", "group": "Controls",
+      "id": "invert_x", "label": "Invert X 3rd Person", "group": "Controls",
       "choices": [
         { "label": "Off", "set": { "invert_camera_x": "false" } },
         { "label": "On", "set": { "invert_camera_x": "true" } }
@@ -143,12 +143,28 @@
       "defaults": { "invert_camera_x": "false" }
     },
     {
-      "id": "invert_y", "label": "Invert Camera Y", "group": "Controls",
+      "id": "invert_y", "label": "Invert Y 3rd Person", "group": "Controls",
       "choices": [
         { "label": "Off", "set": { "invert_camera_y": "false" } },
         { "label": "On", "set": { "invert_camera_y": "true" } }
       ],
       "defaults": { "invert_camera_y": "false" }
+    },
+    {
+      "id": "invert_first_x", "label": "Invert X 1st Person", "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "invert_first_person_x": "false" } },
+        { "label": "On", "set": { "invert_first_person_x": "true" } }
+      ],
+      "defaults": { "invert_first_person_x": "false" }
+    },
+    {
+      "id": "invert_first_y", "label": "Invert Y 1st Person", "group": "Controls",
+      "choices": [
+        { "label": "Off", "set": { "invert_first_person_y": "false" } },
+        { "label": "On", "set": { "invert_first_person_y": "true" } }
+      ],
+      "defaults": { "invert_first_person_y": "false" }
     },
     {
       "id": "language", "label": "Language", "group": "General",

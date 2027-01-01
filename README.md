@@ -35,7 +35,7 @@ The options are in the game's own Options screen, in the Recomp group below Rese
 
 ### Controller
 Supports Xbox, PlayStation and Switch controllers, with hot plugging and rumble.
-- **Invert Camera X / Y**
+- **Invert X / Y 3rd Person** and **Invert X / Y 1st Person** - the right stick reversed, set separately for the normal view and for the first person view (hold the left trigger while standing still).
 
 ### General
 - **Skip Intro Videos**

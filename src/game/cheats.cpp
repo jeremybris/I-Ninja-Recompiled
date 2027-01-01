@@ -290,17 +290,39 @@ void Change(int i, int dir) {
 
 }  // namespace cheats
 
+// The first person view (left trigger, standing still). The Camera script's variable 0x55 is 0x100 while that
+// view is up and 0 in the normal one, also when the trigger is held and the view does not change (running).
+// The controller is read on another thread.
+static std::atomic<bool> g_first_person{false};
+bool FirstPerson() { return g_first_person.load(std::memory_order_relaxed); }
+
+static void View(uint8_t* base) {
+    constexpr uint32_t kViewVar = 0x55, kFirstPersonView = 0x100;
+    bool first = false;
+    if (uint32_t camera = Find(base, "Camera")) {
+        uint32_t vars = U32(base, camera + kVars);
+        first = Inside(vars) && U32(base, vars + kViewVar * 4) == kFirstPersonView;
+    }
+    if (first != g_first_person.load(std::memory_order_relaxed)) Log(first ? "first person" : "third person", 0, 0);
+    g_first_person.store(first, std::memory_order_relaxed);
+}
+
 void CheatsFrame(uint8_t* base) {
+    View(base);
     static const auto start = std::chrono::steady_clock::now();
-    static const char* dump = std::getenv("ININJA_MEMDUMP");  // seconds after the start: guest memory to memdump.bin
-    static bool dumped = false;
-    if (dump && !dumped && std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() > std::atof(dump)) {
-        dumped = true;
-        if (FILE* d = std::fopen("memdump.bin", "wb")) {
+    // ININJA_MEMDUMP="32,36": guest memory to memdump0.bin, memdump1.bin at those seconds after the start
+    static const char* dump = std::getenv("ININJA_MEMDUMP");
+    static int dumps = 0;
+    if (dump && std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() > std::atof(dump)) {
+        char name[32];
+        std::snprintf(name, sizeof name, "memdump%d.bin", dumps++);
+        if (FILE* d = std::fopen(name, "wb")) {
             static const uint8_t zero[4096] = {};
             for (uint32_t a = 0; a < kHigh; a += 4096) std::fwrite(host::Readable(base + a, 4096) ? base + a : zero, 1, 4096, d);
             std::fclose(d);
         }
+        dump = std::strchr(dump, ',');
+        if (dump) dump++;
     }
     static bool first = true;
     if (first) {  // cheats kept in the settings are asked for, not taken for codes entered by hand

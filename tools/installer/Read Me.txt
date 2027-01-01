@@ -26,7 +26,8 @@ Controls
 
 Options added by the port
   In the game's Options screen (title screen or pause menu), move down past Reset Options to the Recomp group:
-  Cheats, Invert Camera X / Y, Skip Intro Videos, Show Frame Rate, HDR, Resolution, Aspect Ratio, Frame Rate,
+  Cheats, Invert X / Y 3rd Person, Invert X / Y 1st Person (the look-around view), Skip Intro Videos,
+  Show Frame Rate, HDR, Resolution, Aspect Ratio, Frame Rate,
   Anti-Aliasing, Anisotropic Filter, Language. Left and right change a row; the list scrolls.
   The same options are in an overlay: F1 on the keyboard, or Back + Start on the controller.
 
